@@ -16,9 +16,9 @@ from django.core.management.base import BaseCommand, CommandError
 from django.core.management.color import no_style
 from django.db import OperationalError, connections, transaction
 
-from products.models import Brand, Category, Product, ProductImage
+from products.models import Brand, Category, Product, ProductImage, StoredFile
 
-MODELS = [Category, Brand, Product, ProductImage]  # parents first
+MODELS = [Category, Brand, Product, ProductImage, StoredFile]  # parents first
 
 
 def rows(model, alias):

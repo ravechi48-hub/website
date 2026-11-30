@@ -33,6 +33,9 @@ class ProductViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         queryset = super().get_queryset()
+        # Visitors only see products that have a picture; staff see everything
+        if not self.request.user.is_staff:
+            queryset = queryset.visible()
         category = self.request.query_params.get('category')
         brand = self.request.query_params.get('brand')
         in_stock = self.request.query_params.get('in_stock')

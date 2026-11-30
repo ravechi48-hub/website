@@ -39,7 +39,20 @@ class Brand(models.Model):
         return self.name
 
 
+class ProductQuerySet(models.QuerySet):
+    def with_image(self):
+        return self.filter(image__gt='')
+
+    def visible(self):
+        """What visitors see: only products with a picture, or all until the first one is added."""
+        if Product.objects.with_image().exists():
+            return self.with_image()
+        return self
+
+
 class Product(models.Model):
+    objects = ProductQuerySet.as_manager()
+
     name = models.CharField(max_length=255)
     slug = models.SlugField(max_length=280, unique=True, blank=True)
     category = models.ForeignKey(Category, on_delete=models.CASCADE, related_name='products')
@@ -83,3 +96,15 @@ class ProductImage(models.Model):
 
     def __str__(self):
         return f"Image for {self.product.name}"
+
+
+class StoredFile(models.Model):
+    """Image contents, written by products.storage.DatabaseStorage."""
+    name = models.CharField(max_length=255, unique=True)
+    data = models.BinaryField()
+    content_type = models.CharField(max_length=40)
+    size = models.PositiveIntegerField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.name

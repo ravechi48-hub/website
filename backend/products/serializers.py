@@ -1,4 +1,5 @@
 from rest_framework import serializers
+from .storage import TYPES
 from .models import Category, Brand, Product, ProductImage
 
 MAX_IMAGE_MB = 10
@@ -6,6 +7,8 @@ MAX_GALLERY_IMAGES = 10
 
 
 def check_image_size(image):
+    if image and (getattr(image, 'content_type', '') or '').split(';')[0] not in TYPES.values():
+        raise serializers.ValidationError('Use a JPG, PNG or WEBP image.')
     if image and image.size > MAX_IMAGE_MB * 1024 * 1024:
         raise serializers.ValidationError(f'Images must be {MAX_IMAGE_MB} MB or smaller.')
 
@@ -16,16 +19,21 @@ class GalleryUploadSerializer(serializers.Serializer):
         required=False, max_length=MAX_GALLERY_IMAGES,
     )
 
-class CategorySerializer(serializers.ModelSerializer):
-    products_count = serializers.IntegerField(source='products.count', read_only=True)
+class VisibleCountMixin:
+    def get_products_count(self, obj):
+        return obj.products.visible().count()
+
+
+class CategorySerializer(VisibleCountMixin, serializers.ModelSerializer):
+    products_count = serializers.SerializerMethodField()
 
     class Meta:
         model = Category
         fields = ['id', 'name', 'slug', 'icon', 'description', 'products_count']
 
 
-class BrandSerializer(serializers.ModelSerializer):
-    products_count = serializers.IntegerField(source='products.count', read_only=True)
+class BrandSerializer(VisibleCountMixin, serializers.ModelSerializer):
+    products_count = serializers.SerializerMethodField()
 
     class Meta:
         model = Brand

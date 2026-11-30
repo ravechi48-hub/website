@@ -44,7 +44,7 @@ class ProductAdmin(admin.ModelAdmin):
     def image_preview(self, obj):
         if obj.image:
             return format_html('<img src="{}" style="max-height: 45px; border-radius: 4px;" />', obj.image.url)
-        return "-"
+        return "Hidden (no image)"
     image_preview.short_description = "Image"
 
     def price_display(self, obj):

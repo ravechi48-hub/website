@@ -9,7 +9,7 @@ from PIL import Image
 from rest_framework.authtoken.models import Token
 from rest_framework.test import APITestCase
 
-from .models import Brand, Category, Product
+from .models import Brand, Category, Product, StoredFile
 
 PRODUCTS = '/api/products/'
 
@@ -23,9 +23,9 @@ class SecurityTests(APITestCase):
         self.category = Category.objects.create(name='Cat')
         self.brand = Brand.objects.create(name='Brand')
         self.product = Product.objects.create(
-            name='Hidden', category=self.category, price=111, internal_price=222, is_quote_only=True)
+            name='Hidden', category=self.category, price=111, internal_price=222, is_quote_only=True, image='products/a.webp')
         self.public = Product.objects.create(
-            name='Public', category=self.category, price=333, is_quote_only=False)
+            name='Public', category=self.category, price=333, is_quote_only=False, image='products/b.webp')
 
     def sign_in(self, user):
         token = Token.objects.create(user=user)
@@ -62,6 +62,14 @@ class SecurityTests(APITestCase):
         self.assertEqual(data['Public']['price'], '333.00')
         self.assertNotIn('internal_price', data['Hidden'])
         self.assertNotContains(self.client.get(f'{PRODUCTS}{self.product.pk}/'), '222.00')
+
+    def test_visitors_only_see_products_with_an_image(self):
+        bare = Product.objects.create(name='No picture', category=self.category)
+        names = {p['name'] for p in self.client.get(PRODUCTS).json()['results']}
+        self.assertEqual(names, {'Hidden', 'Public'})
+        self.assertEqual(self.client.get(f'{PRODUCTS}{bare.pk}/').status_code, 404)
+        self.sign_in(self.staff)
+        self.assertEqual(self.client.get(PRODUCTS).json()['count'], 3)
 
     def test_hidden_price_order_is_not_revealed(self):
         up = self.client.get(PRODUCTS, {'ordering': 'price'}).json()['results']
@@ -107,3 +115,28 @@ class SecurityTests(APITestCase):
         r = self.client.post(PRODUCTS, {'name': 'x', 'category': self.category.pk, 'image': big}, format='multipart')
         self.assertEqual(r.status_code, 400)
         self.assertIn('10 MB', str(r.data))
+
+    def test_all_products_show_until_the_first_image_is_added(self):
+        Product.objects.update(image='')
+        self.assertEqual(self.client.get(PRODUCTS).json()['count'], 2)
+
+    def test_uploaded_image_is_kept_in_the_database_and_served(self):
+        self.sign_in(self.staff)
+        buffer = BytesIO()
+        Image.new('RGB', (2000, 1000), 'red').save(buffer, 'WEBP')
+        upload = SimpleUploadedFile('x.webp', buffer.getvalue(), content_type='image/webp')
+        r = self.client.patch(f'{PRODUCTS}{self.product.pk}/', {'image': upload}, format='multipart')
+        self.assertEqual(r.status_code, 200)
+        stored = StoredFile.objects.get()
+        self.client.credentials()
+        served = self.client.get(r.json()['image'])
+        self.assertEqual((served.status_code, served['Content-Type']), (200, 'image/webp'))
+        self.assertEqual(served.content, bytes(stored.data))
+        self.assertEqual(max(Image.open(BytesIO(served.content)).size), 1200)
+        again = self.client.get(r.json()['image'], HTTP_IF_NONE_MATCH=served['ETag'])
+        self.assertEqual(again.status_code, 304)
+
+    def test_svg_is_refused(self):
+        self.sign_in(self.staff)
+        svg = SimpleUploadedFile('x.svg', b'<svg xmlns="http://www.w3.org/2000/svg"><script/></svg>', content_type='image/svg+xml')
+        self.assertEqual(self.client.patch(f'{PRODUCTS}{self.product.pk}/', {'image': svg}, format='multipart').status_code, 400)

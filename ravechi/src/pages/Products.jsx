@@ -22,8 +22,9 @@ export default function Products() {
       fetch(`${API_BASE}/brands/`).then((r) => (r.ok ? r.json() : []))
     ])
       .then(([catData, brandData]) => {
-        setCategories(catData || []);
-        setBrands(brandData || []);
+        // No empty filters: a category or brand is listed once it has a visible product
+        setCategories((catData || []).filter((c) => c.products_count > 0));
+        setBrands((brandData || []).filter((b) => b.products_count > 0));
       })
       .catch((err) => console.error('Failed to load filters:', err));
   }, []);
