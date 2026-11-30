@@ -1,152 +1,168 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { NavLink, Link, useLocation } from 'react-router-dom';
+import { ArrowRight, Mail, MapPin, Phone } from 'lucide-react';
+
+const NAV_LINKS = [
+  { to: '/', label: 'Home', end: true },
+  { to: '/products', label: 'Products' },
+  { to: '/about', label: 'About Us' },
+  { to: '/contact', label: 'Contact' },
+];
+
+// Keep in sync with the desktop breakpoint in index.css
+const DESKTOP_QUERY = '(min-width: 860px)';
 
 export default function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const toggleRef = useRef(null);
   const location = useLocation();
 
+  const closeMenu = () => setMenuOpen(false);
+
   useEffect(() => {
-    const handleScroll = () => {
-      setScrolled(window.scrollY > 20);
-    };
+    const handleScroll = () => setScrolled(window.scrollY > 8);
+    handleScroll();
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  // Close mobile menu on route change
+  // Close the mobile menu on route change
   useEffect(() => {
     setMenuOpen(false);
   }, [location.pathname]);
 
-  // Close mobile menu on Escape key
+  // While the mobile menu is open: lock scrolling, keep focus out of the page
+  // behind it, and close on Escape or when resized up to the desktop layout.
   useEffect(() => {
+    if (!menuOpen) return undefined;
+
+    const page = document.querySelectorAll('main, .site-footer');
+    const desktop = window.matchMedia(DESKTOP_QUERY);
+
     const handleKeyDown = (e) => {
-      if (e.key === 'Escape') setMenuOpen(false);
+      if (e.key !== 'Escape') return;
+      setMenuOpen(false);
+      toggleRef.current?.focus();
     };
+    const handleResize = (e) => {
+      if (e.matches) setMenuOpen(false);
+    };
+
+    document.body.style.overflow = 'hidden';
+    page.forEach((el) => { el.inert = true; });
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+    desktop.addEventListener('change', handleResize);
+
+    return () => {
+      document.body.style.overflow = '';
+      page.forEach((el) => { el.inert = false; });
+      window.removeEventListener('keydown', handleKeyDown);
+      desktop.removeEventListener('change', handleResize);
+    };
+  }, [menuOpen]);
 
   return (
     <>
-      <header className={`site-header ${scrolled ? 'scrolled' : ''}`} id="site-header">
-        <div className="container">
-          <div className="header-inner" id="header-inner">
-            <Link to="/" className="site-logo" aria-label="Ravechi Enterprise – Home">
-              <img
-                className="site-logo__img"
-                src="/logo.jpg"
-                alt="Ravechi Enterprise logo"
-                width="56"
-                height="56"
-              />
-              <div className="site-logo__text-wrap">
-                <span className="site-logo__name">Ravechi Enterprise</span>
-                <span className="site-logo__sub">Pvt. Ltd.</span>
-              </div>
+      <a className="skip-link" href="#main">Skip to main content</a>
+
+      <header
+        className={`site-header ${scrolled ? 'scrolled' : ''} ${menuOpen ? 'menu-open' : ''}`}
+        id="site-header"
+      >
+        <div className="container header-inner">
+          <Link to="/" className="site-logo" aria-label="Ravechi Enterprise – Home" onClick={closeMenu}>
+            <img className="site-logo__img" src="/logo.jpg" alt="" width="1024" height="896" />
+            <span className="site-logo__text-wrap">
+              <span className="site-logo__name">Ravechi Enterprise</span>
+              <span className="site-logo__sub">Pvt. Ltd.</span>
+            </span>
+          </Link>
+
+          <nav className="site-nav" aria-label="Primary">
+            <ul className="site-nav__list" role="list">
+              {NAV_LINKS.map(({ to, label, end }) => (
+                <li key={to}>
+                  <NavLink to={to} end={end} className="site-nav__link">
+                    {label}
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          </nav>
+
+          <div className="header-actions">
+            <a href="tel:+919879116687" className="header-phone">
+              <Phone size={16} strokeWidth={2} aria-hidden="true" />
+              <span>+91 98791 16687</span>
+            </a>
+            <Link to="/contact" className="header-cta">
+              Get a Quote
+              <ArrowRight size={16} strokeWidth={2.25} aria-hidden="true" />
             </Link>
-
-            <nav className="site-nav" aria-label="Primary">
-              <button
-                className="menu-button"
-                type="button"
-                onClick={() => setMenuOpen((prev) => !prev)}
-                aria-expanded={menuOpen}
-                aria-controls="site-menu"
-                aria-label={menuOpen ? "Close menu" : "Open navigation menu"}
-              >
-                <svg
-                  className="menu-icon"
-                  aria-hidden="true"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                >
-                  {menuOpen ? (
-                    <>
-                      <line x1="18" y1="6" x2="6" y2="18" />
-                      <line x1="6" y1="6" x2="18" y2="18" />
-                    </>
-                  ) : (
-                    <>
-                      <line x1="3" y1="6" x2="21" y2="6" />
-                      <line x1="3" y1="12" x2="21" y2="12" />
-                      <line x1="3" y1="18" x2="21" y2="18" />
-                    </>
-                  )}
-                </svg>
-                <span>{menuOpen ? 'Close' : 'Menu'}</span>
-              </button>
-
-              <ul
-                id="site-menu"
-                className={`site-menu ${menuOpen ? 'is-open' : ''}`}
-                role="list"
-              >
-                <li>
-                  <NavLink
-                    to="/"
-                    end
-                    onClick={() => setMenuOpen(false)}
-                    className={({ isActive }) => (isActive ? 'active' : '')}
-                  >
-                    Home
-                  </NavLink>
-                </li>
-                <li>
-                  <NavLink
-                    to="/products"
-                    onClick={() => setMenuOpen(false)}
-                    className={({ isActive }) => (isActive ? 'active' : '')}
-                  >
-                    Products
-                  </NavLink>
-                </li>
-                <li>
-                  <NavLink
-                    to="/about"
-                    onClick={() => setMenuOpen(false)}
-                    className={({ isActive }) => (isActive ? 'active' : '')}
-                  >
-                    About Us
-                  </NavLink>
-                </li>
-                <li>
-                  <NavLink
-                    to="/contact"
-                    onClick={() => setMenuOpen(false)}
-                    className={({ isActive }) => (isActive ? 'active' : '')}
-                  >
-                    Contact
-                  </NavLink>
-                </li>
-                <li className="nav-cta-item">
-                  <Link
-                    to="/contact"
-                    onClick={() => setMenuOpen(false)}
-                    className="btn btn--primary"
-                    style={{ width: '100%', justifyContent: 'center' }}
-                  >
-                    Get a Quote ↗
-                  </Link>
-                </li>
-              </ul>
-            </nav>
+            <button
+              ref={toggleRef}
+              className="nav-toggle"
+              type="button"
+              onClick={() => setMenuOpen((prev) => !prev)}
+              aria-expanded={menuOpen}
+              aria-controls="mobile-menu"
+              aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            >
+              <span className="nav-toggle__line" aria-hidden="true" />
+              <span className="nav-toggle__line" aria-hidden="true" />
+            </button>
           </div>
         </div>
       </header>
 
-      {/* Backdrop overlay for mobile menu */}
-      {menuOpen && (
-        <div
-          className="menu-backdrop"
-          onClick={() => setMenuOpen(false)}
-          aria-hidden="true"
-        />
-      )}
+      <div
+        id="mobile-menu"
+        className={`mobile-menu ${menuOpen ? 'is-open' : ''}`}
+        inert={!menuOpen}
+      >
+        <div className="container mobile-menu__inner">
+          <nav aria-label="Mobile">
+            <ul className="mobile-menu__list" role="list">
+              {NAV_LINKS.map(({ to, label, end }) => (
+                <li key={to}>
+                  <NavLink to={to} end={end} className="mobile-menu__link" onClick={closeMenu}>
+                    <span>{label}</span>
+                    <ArrowRight size={20} strokeWidth={2} aria-hidden="true" />
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          </nav>
+
+          <div className="mobile-menu__footer">
+            <Link to="/contact" className="header-cta" onClick={closeMenu}>
+              Get a Quote
+              <ArrowRight size={18} strokeWidth={2.25} aria-hidden="true" />
+            </Link>
+            <ul className="mobile-menu__contact" role="list">
+              <li>
+                <a href="tel:+919879116687">
+                  <Phone size={17} aria-hidden="true" />
+                  +91 98791 16687
+                </a>
+              </li>
+              <li>
+                <a href="mailto:ravechi53@gmail.com">
+                  <Mail size={17} aria-hidden="true" />
+                  ravechi53@gmail.com
+                </a>
+              </li>
+              <li>
+                <span>
+                  <MapPin size={17} aria-hidden="true" />
+                  Sayajigunj, Vadodara, Gujarat
+                </span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
     </>
   );
 }

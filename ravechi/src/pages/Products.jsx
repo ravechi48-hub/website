@@ -60,14 +60,6 @@ export default function Products() {
             <Link to="/upload" className="btn btn--primary">
               ➕ Upload New Product
             </Link>
-            <a
-              href="http://localhost:8000/admin/"
-              target="_blank"
-              rel="noreferrer"
-              className="btn btn--glass"
-            >
-              ⚙️ Open Django Admin (admin / admin123)
-            </a>
           </div>
         </div>
       </section>
