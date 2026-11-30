@@ -18,6 +18,14 @@ def env_list(name, default=''):
     return [v.strip() for v in os.environ.get(name, default).split(',') if v.strip()]
 
 
+# ---- Railway ----
+# Railway sets RAILWAY_* itself. DATABASE_URL (or PGHOST, PGPORT, PGUSER,
+# PGPASSWORD and PGDATABASE) and SECRET_KEY are set in the service's Variables
+# tab. Never write their values here: this repo is public.
+ON_RAILWAY = bool(os.environ.get('RAILWAY_ENVIRONMENT_NAME'))
+RAILWAY_PUBLIC_DOMAIN = os.environ.get('RAILWAY_PUBLIC_DOMAIN', '')
+FRONTEND_URL = 'https://website-three-delta-95.vercel.app'
+
 # Off unless switched on, so a misconfigured server fails safe
 DEBUG = env_bool('DEBUG')
 
@@ -26,10 +34,10 @@ if not SECRET_KEY:
     raise ImproperlyConfigured('SECRET_KEY is not set. See backend/.env.example.')
 
 ALLOWED_HOSTS = env_list('ALLOWED_HOSTS', 'localhost,127.0.0.1' if DEBUG else '')
-# Railway sets this to the service's own public address
-if os.environ.get('RAILWAY_PUBLIC_DOMAIN'):
-    ALLOWED_HOSTS.append(os.environ['RAILWAY_PUBLIC_DOMAIN'])
 CSRF_TRUSTED_ORIGINS = env_list('CSRF_TRUSTED_ORIGINS')
+if RAILWAY_PUBLIC_DOMAIN:
+    ALLOWED_HOSTS.append(RAILWAY_PUBLIC_DOMAIN)
+    CSRF_TRUSTED_ORIGINS.append(f'https://{RAILWAY_PUBLIC_DOMAIN}')
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -80,18 +88,41 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'ravechi_backend.wsgi.application'
 
-if not DEBUG and os.environ.get('RAILWAY_ENVIRONMENT_NAME') and not os.environ.get('DATABASE_URL'):
-    raise ImproperlyConfigured('DATABASE_URL is not set on this service.')
-
-# Set DATABASE_URL to use a hosted database (e.g. postgres://...); SQLite otherwise
-DATABASES = {
-    'default': dj_database_url.config(
-        default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}",
-        conn_max_age=600,
-        # Reconnect if the host dropped an idle connection
-        conn_health_checks=True,
+# In order: DATABASE_URL, Railway's separate PG* variables, then local SQLite
+if os.environ.get('DATABASE_URL'):
+    DATABASES = {
+        'default': dj_database_url.config(
+            conn_max_age=600,
+            # Reconnect if the host dropped an idle connection
+            conn_health_checks=True,
+        )
+    }
+elif os.environ.get('PGHOST'):
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.postgresql',
+            'NAME': os.environ.get('PGDATABASE', 'railway'),
+            'USER': os.environ.get('PGUSER', 'postgres'),
+            'PASSWORD': os.environ.get('PGPASSWORD', ''),
+            'HOST': os.environ['PGHOST'],
+            'PORT': os.environ.get('PGPORT', '5432'),
+            'CONN_MAX_AGE': 600,
+            'CONN_HEALTH_CHECKS': True,
+        }
+    }
+elif ON_RAILWAY:
+    # Otherwise Railway would silently use an empty SQLite file, lost on each deploy
+    raise ImproperlyConfigured(
+        'No database variables on this service. Add DATABASE_URL with the value '
+        '${{Postgres.DATABASE_URL}} in Railway > website > Variables.'
     )
-}
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+        }
+    }
 
 # Only on your own computer: where `manage.py publish_catalogue` copies products to
 if os.environ.get('LIVE_DATABASE_URL'):
@@ -132,7 +163,7 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 # CORS Settings - Allow React Frontend
 CORS_ALLOWED_ORIGINS = env_list(
     'CORS_ALLOWED_ORIGINS',
-    'http://localhost:3000,http://127.0.0.1:3000' if DEBUG else '',
+    'http://localhost:3000,http://127.0.0.1:3000' if DEBUG else FRONTEND_URL,
 )
 
 # Django REST Framework Settings
@@ -144,7 +175,7 @@ REST_FRAMEWORK = {
     'DEFAULT_RENDERER_CLASSES': ['rest_framework.renderers.JSONRenderer'],
     'DEFAULT_THROTTLE_CLASSES': ['rest_framework.throttling.AnonRateThrottle'],
     'DEFAULT_THROTTLE_RATES': {'anon': '240/min', 'login': '5/min'},
-    'NUM_PROXIES': int(os.environ.get('NUM_PROXIES', '0')),
+    'NUM_PROXIES': int(os.environ.get('NUM_PROXIES', '1' if ON_RAILWAY else '0')),
     'DEFAULT_PARSER_CLASSES': [
         'rest_framework.parsers.JSONParser',
         'rest_framework.parsers.MultiPartParser',
