@@ -1,38 +1,14 @@
-import React, { useState } from 'react';
+import React from 'react';
+import { useSearchParams } from 'react-router-dom';
+import WhatsAppButton from '../components/WhatsAppButton';
 
 export default function Contact() {
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    phone: '',
-    subject: '',
-    message: ''
-  });
-  const [submitting, setSubmitting] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
-
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
-  };
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    setSubmitting(true);
-
-    // Simulate API submission
-    setTimeout(() => {
-      setSubmitting(false);
-      setSubmitted(true);
-      setFormData({
-        name: '',
-        email: '',
-        phone: '',
-        subject: '',
-        message: ''
-      });
-    }, 800);
-  };
+  // Set by the Enquire buttons on the Products page
+  const [params] = useSearchParams();
+  const product = (params.get('product') || '').slice(0, 200);
+  const message = product
+    ? `Hello Ravechi Enterprise, I would like a quote for: ${product}`
+    : 'Hello Ravechi Enterprise, I have an enquiry.';
 
   return (
     <main id="main">
@@ -117,114 +93,20 @@ export default function Contact() {
               </div>
             </div>
 
-            {/* Contact Form */}
-            <div className="form-card" id="contact-form-wrap">
-              <h2 className="form-title">Send Us a Message</h2>
-
-              {submitted && (
-                <div className="form-success visible" role="alert" aria-live="polite">
-                  ✅ Thank you! We've received your message and will get back to you soon.
-                </div>
+            <div className="form-card whatsapp-card">
+              <h2 className="form-title">Chat with us on WhatsApp</h2>
+              {product ? (
+                <p>
+                  You are asking about <strong>{product}</strong>. Your message will be ready to send, so just add the
+                  quantity you need.
+                </p>
+              ) : (
+                <p>Send us your requirement, a product list or a photo, and we will reply with a quote.</p>
               )}
-
-              <form onSubmit={handleSubmit} noValidate>
-                <div className="form-row">
-                  <label htmlFor="name">
-                    Full Name <span aria-hidden="true" style={{ color: '#c0392b' }}>*</span>
-                  </label>
-                  <input
-                    type="text"
-                    id="name"
-                    name="name"
-                    value={formData.name}
-                    onChange={handleChange}
-                    autoComplete="name"
-                    required
-                    minLength={2}
-                    placeholder="Your full name"
-                    aria-required="true"
-                  />
-                </div>
-
-                <div className="form-row">
-                  <label htmlFor="email">
-                    Email Address <span aria-hidden="true" style={{ color: '#c0392b' }}>*</span>
-                  </label>
-                  <input
-                    type="email"
-                    id="email"
-                    name="email"
-                    value={formData.email}
-                    onChange={handleChange}
-                    autoComplete="email"
-                    required
-                    placeholder="you@example.com"
-                    aria-required="true"
-                  />
-                </div>
-
-                <div className="form-row">
-                  <label htmlFor="phone">Phone Number</label>
-                  <input
-                    type="tel"
-                    id="phone"
-                    name="phone"
-                    value={formData.phone}
-                    onChange={handleChange}
-                    autoComplete="tel"
-                    placeholder="+91 XXXXX XXXXX"
-                  />
-                </div>
-
-                <div className="form-row">
-                  <label htmlFor="subject">
-                    Subject <span aria-hidden="true" style={{ color: '#c0392b' }}>*</span>
-                  </label>
-                  <select
-                    id="subject"
-                    name="subject"
-                    value={formData.subject}
-                    onChange={handleChange}
-                    required
-                    aria-required="true"
-                  >
-                    <option value="" disabled>Select a subject…</option>
-                    <option value="quote">Request a Quote</option>
-                    <option value="bulk">Bulk / Institutional Order</option>
-                    <option value="computers">Computers &amp; Peripherals</option>
-                    <option value="stationery">Stationery &amp; Office Essentials</option>
-                    <option value="toners">Toners &amp; Printers</option>
-                    <option value="printing">Digital Printing Services</option>
-                    <option value="housekeeping">Housekeeping Supplies</option>
-                    <option value="other">Other Enquiry</option>
-                  </select>
-                </div>
-
-                <div className="form-row">
-                  <label htmlFor="message">
-                    Message <span aria-hidden="true" style={{ color: '#c0392b' }}>*</span>
-                  </label>
-                  <textarea
-                    id="message"
-                    name="message"
-                    value={formData.message}
-                    onChange={handleChange}
-                    required
-                    minLength={10}
-                    placeholder="Please describe your requirement or query…"
-                    aria-required="true"
-                  ></textarea>
-                </div>
-
-                <button
-                  type="submit"
-                  className="btn btn--primary"
-                  disabled={submitting}
-                  style={{ inlineSize: '100%', justifyContent: 'center', paddingBlock: '0.75rem' }}
-                >
-                  {submitting ? 'Sending…' : 'Send Message →'}
-                </button>
-              </form>
+              <WhatsAppButton message={message}>
+                {product ? 'Enquire on WhatsApp' : 'Chat on WhatsApp'}
+              </WhatsAppButton>
+              <p className="whatsapp-card__note">Monday – Saturday, 10:00 AM – 7:00 PM</p>
             </div>
           </div>
         </div>

@@ -315,7 +315,7 @@ export default function Home() {
           <div className="cta-banner">
             <div>
               <h2 className="cta-banner__title" id="cta-title">Ready to place an order?</h2>
-              <p className="cta-banner__sub">Call us or fill in a quick form — we'll get back to you within hours.</p>
+              <p className="cta-banner__sub">Call us or message us on WhatsApp — we'll get back to you within hours.</p>
             </div>
             <div className="cta-banner__actions">
               <a href="tel:+919879116687" className="btn btn--glass">📞 +91 98791 16687</a>
