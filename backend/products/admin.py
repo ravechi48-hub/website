@@ -35,7 +35,7 @@ class BrandAdmin(admin.ModelAdmin):
 
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
-    list_display = ['image_preview', 'name', 'category', 'brand', 'sku', 'price_display', 'in_stock', 'created_at']
+    list_display = ['image_preview', 'name', 'category', 'brand', 'sku', 'price_display', 'internal_price', 'internal_price_note', 'in_stock', 'created_at']
     list_filter = ['category', 'brand', 'in_stock', 'is_quote_only']
     search_fields = ['name', 'description', 'sku']
     prepopulated_fields = {'slug': ('name',)}

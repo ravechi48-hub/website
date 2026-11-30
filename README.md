@@ -48,18 +48,22 @@ npm run dev
 cd backend
 python3 -m venv venv
 source venv/bin/activate
-pip install django djangorestframework django-cors-headers pillow
+pip install -r requirements.txt
+
+# Settings: copy the example, then fill in SECRET_KEY and set DEBUG=true for local work
+cp .env.example .env
 
 # Run migrations & seed data
 python manage.py migrate
+python manage.py createsuperuser
 python seed_data.py
 
 # Start the API server
-python manage.py runserver 0.0.0.0:8000
+python manage.py runserver
 ```
 * Django REST API: **http://localhost:8000/api/**
 * Django Admin Portal: **http://localhost:8000/admin/**
-  * Default Admin: `admin` / `admin123`
+  * Create your admin login with `python manage.py createsuperuser`
 
 ---
 

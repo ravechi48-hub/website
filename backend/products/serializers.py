@@ -1,6 +1,21 @@
 from rest_framework import serializers
 from .models import Category, Brand, Product, ProductImage
 
+MAX_IMAGE_MB = 10
+MAX_GALLERY_IMAGES = 10
+
+
+def check_image_size(image):
+    if image and image.size > MAX_IMAGE_MB * 1024 * 1024:
+        raise serializers.ValidationError(f'Images must be {MAX_IMAGE_MB} MB or smaller.')
+
+
+class GalleryUploadSerializer(serializers.Serializer):
+    gallery_files = serializers.ListField(
+        child=serializers.ImageField(validators=[check_image_size]),
+        required=False, max_length=MAX_GALLERY_IMAGES,
+    )
+
 class CategorySerializer(serializers.ModelSerializer):
     products_count = serializers.IntegerField(source='products.count', read_only=True)
 
@@ -55,5 +70,14 @@ class ProductSerializer(serializers.ModelSerializer):
         ]
         extra_kwargs = {
             'category': {'required': True},
-            'image': {'required': False}
+            'image': {'required': False, 'validators': [check_image_size]}
         }
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        request = self.context.get('request')
+        is_staff = bool(request and request.user and request.user.is_staff)
+        # "Quote on Request" must hide the price itself, not just its label
+        if instance.is_quote_only and not is_staff:
+            data['price'] = None
+        return data

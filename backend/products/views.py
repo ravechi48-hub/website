@@ -3,7 +3,7 @@ from rest_framework.response import Response
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from django.db.models import Q
 from .models import Category, Brand, Product, ProductImage
-from .serializers import CategorySerializer, BrandSerializer, ProductSerializer
+from .serializers import CategorySerializer, BrandSerializer, GalleryUploadSerializer, ProductSerializer
 
 class CategoryViewSet(viewsets.ModelViewSet):
     queryset = Category.objects.all()
@@ -27,8 +27,9 @@ class ProductViewSet(viewsets.ModelViewSet):
     parser_classes = [MultiPartParser, FormParser, JSONParser]
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
     search_fields = ['name', 'description', 'sku', 'brand__name', 'category__name']
-    ordering_fields = ['created_at', 'price', 'name']
-    ordering = ['-created_at']
+    # Not price: sorting by it would reveal the order of hidden prices
+    ordering_fields = ['created_at', 'name']
+    ordering = ['-created_at', '-id']
 
     def get_queryset(self):
         queryset = super().get_queryset()
@@ -57,10 +58,12 @@ class ProductViewSet(viewsets.ModelViewSet):
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+        # Checked before saving so a bad gallery file can't leave a half-made product
+        gallery_files = request.FILES.getlist('gallery_files')
+        GalleryUploadSerializer(data={'gallery_files': gallery_files}).is_valid(raise_exception=True)
         product = serializer.save()
 
         # Handle multiple additional gallery images if passed as 'gallery_files'
-        gallery_files = request.FILES.getlist('gallery_files')
         for f in gallery_files:
             ProductImage.objects.create(product=product, image=f)
 

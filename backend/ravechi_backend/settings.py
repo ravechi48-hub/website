@@ -1,12 +1,35 @@
+import os
 from pathlib import Path
+
+import dj_database_url
+from django.core.exceptions import ImproperlyConfigured
+from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = 'django-insecure-#wbo@p)zs%_bxy^bz^_@bw+u7-p-6)hv_i9dn%s)nweg^ew&b7'
+load_dotenv(BASE_DIR / '.env')
 
-DEBUG = True
 
-ALLOWED_HOSTS = ['*']
+def env_bool(name, default=False):
+    return os.environ.get(name, str(default)).strip().lower() in ('1', 'true', 'yes', 'on')
+
+
+def env_list(name, default=''):
+    return [v.strip() for v in os.environ.get(name, default).split(',') if v.strip()]
+
+
+# Off unless switched on, so a misconfigured server fails safe
+DEBUG = env_bool('DEBUG')
+
+SECRET_KEY = os.environ.get('SECRET_KEY', '')
+if not SECRET_KEY:
+    raise ImproperlyConfigured('SECRET_KEY is not set. See backend/.env.example.')
+
+ALLOWED_HOSTS = env_list('ALLOWED_HOSTS', 'localhost,127.0.0.1' if DEBUG else '')
+# Railway sets this to the service's own public address
+if os.environ.get('RAILWAY_PUBLIC_DOMAIN'):
+    ALLOWED_HOSTS.append(os.environ['RAILWAY_PUBLIC_DOMAIN'])
+CSRF_TRUSTED_ORIGINS = env_list('CSRF_TRUSTED_ORIGINS')
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -18,6 +41,7 @@ INSTALLED_APPS = [
     
     # Third party apps
     'rest_framework',
+    'rest_framework.authtoken',
     'corsheaders',
     
     # Local apps
@@ -25,8 +49,10 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    'ravechi_backend.health.HealthCheckMiddleware',
     'corsheaders.middleware.CorsMiddleware',
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -54,12 +80,26 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'ravechi_backend.wsgi.application'
 
+if not DEBUG and os.environ.get('RAILWAY_ENVIRONMENT_NAME') and not os.environ.get('DATABASE_URL'):
+    raise ImproperlyConfigured('DATABASE_URL is not set on this service.')
+
+# Set DATABASE_URL to use a hosted database (e.g. postgres://...); SQLite otherwise
 DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
-    }
+    'default': dj_database_url.config(
+        default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}",
+        conn_max_age=600,
+        # Reconnect if the host dropped an idle connection
+        conn_health_checks=True,
+    )
 }
+
+# Only on your own computer: where `manage.py publish_catalogue` copies products to
+if os.environ.get('LIVE_DATABASE_URL'):
+    DATABASES['live'] = dj_database_url.parse(
+        os.environ['LIVE_DATABASE_URL'],
+        # The connection carries a password, so never send it unencrypted
+        ssl_require=not env_bool('LIVE_DATABASE_NO_SSL'),
+    )
 
 AUTH_PASSWORD_VALIDATORS = [
     {
@@ -90,11 +130,21 @@ MEDIA_ROOT = BASE_DIR / 'media'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 # CORS Settings - Allow React Frontend
-CORS_ALLOW_ALL_ORIGINS = True
-CORS_ALLOW_CREDENTIALS = True
+CORS_ALLOWED_ORIGINS = env_list(
+    'CORS_ALLOWED_ORIGINS',
+    'http://localhost:3000,http://127.0.0.1:3000' if DEBUG else '',
+)
 
 # Django REST Framework Settings
 REST_FRAMEWORK = {
+    # Anyone may read the catalogue; only staff may change it
+    'DEFAULT_PERMISSION_CLASSES': ['products.auth.IsStaffOrReadOnly'],
+    # Tokens only: no cookies, so no cross-site request forgery
+    'DEFAULT_AUTHENTICATION_CLASSES': ['products.auth.ExpiringTokenAuthentication'],
+    'DEFAULT_RENDERER_CLASSES': ['rest_framework.renderers.JSONRenderer'],
+    'DEFAULT_THROTTLE_CLASSES': ['rest_framework.throttling.AnonRateThrottle'],
+    'DEFAULT_THROTTLE_RATES': {'anon': '240/min', 'login': '5/min'},
+    'NUM_PROXIES': int(os.environ.get('NUM_PROXIES', '0')),
     'DEFAULT_PARSER_CLASSES': [
         'rest_framework.parsers.JSONParser',
         'rest_framework.parsers.MultiPartParser',
@@ -103,3 +153,14 @@ REST_FRAMEWORK = {
     'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
     'PAGE_SIZE': 20,
 }
+
+# Image uploads are limited per file in products/serializers.py
+DATA_UPLOAD_MAX_MEMORY_SIZE = 2 * 1024 * 1024
+
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SECURE_SSL_REDIRECT = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    # One day to begin with; raise to a year once HTTPS is known to work
+    SECURE_HSTS_SECONDS = 60 * 60 * 24

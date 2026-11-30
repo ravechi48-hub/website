@@ -1,10 +1,36 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
-const API_BASE = 'http://127.0.0.1:8000/api';
+import StaffLogin from '../components/StaffLogin';
+import { API_BASE, getToken, setToken } from '../api';
 
 export default function UploadProduct() {
   const navigate = useNavigate();
+  const [token, setTokenState] = useState(getToken);
+  const [notice, setNotice] = useState('');
+
+  const signIn = (newToken) => {
+    setToken(newToken);
+    setTokenState(newToken);
+    setNotice('');
+    setErrorMsg('');
+  };
+
+  const signOut = (message = '') => {
+    setToken(null);
+    setTokenState(null);
+    setNotice(message);
+  };
+
+  const handleSignOut = () => {
+    // Also cancel the token on the server; signing out here works even if that fails
+    fetch(`${API_BASE}/auth/logout/`, {
+      method: 'POST',
+      headers: { Authorization: `Token ${token}` }
+    }).catch(() => {});
+    signOut();
+  };
+
   const [categories, setCategories] = useState([]);
   const [brands, setBrands] = useState([]);
   const [loadingFilters, setLoadingFilters] = useState(true);
@@ -101,8 +127,16 @@ export default function UploadProduct() {
 
       const response = await fetch(`${API_BASE}/products/`, {
         method: 'POST',
+        headers: { Authorization: `Token ${token}` },
         body: data
       });
+
+      if (response.status === 401) {
+        // What was typed is kept and reappears after signing in again
+        signOut('Your session has expired. Sign in again to finish.');
+        setSubmitting(false);
+        return;
+      }
 
       if (!response.ok) {
         const errorData = await response.json();
@@ -172,7 +206,15 @@ export default function UploadProduct() {
               </div>
             )}
 
+            {!token ? (
+              <StaffLogin notice={notice} onSignedIn={signIn} />
+            ) : (
             <form onSubmit={handleSubmit} encType="multipart/form-data">
+              <div style={{ textAlign: 'right', marginBottom: '.5rem' }}>
+                <button type="button" className="btn btn--outline" onClick={handleSignOut} style={{ padding: '.35rem .9rem', fontSize: '.8rem' }}>
+                  Sign out
+                </button>
+              </div>
               <div className="form-row">
                 <label htmlFor="name">
                   Product Name <span style={{ color: '#c0392b' }}>*</span>
@@ -366,6 +408,7 @@ export default function UploadProduct() {
                 </Link>
               </div>
             </form>
+            )}
           </div>
         </div>
       </section>

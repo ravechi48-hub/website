@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
+import HeroScene from '../components/HeroScene';
 import BrandsMarquee from '../components/BrandsMarquee';
 
 function StatCounter({ target, suffix = '' }) {
@@ -72,23 +73,14 @@ export default function Home() {
               </div>
             </div>
 
-            <div className="hero__visual" aria-hidden="true">
-              <div className="hero-card">
-                <span className="hero-card__icon">💻</span>
-                <span className="hero-card__label">Computers &amp; Peripherals</span>
-              </div>
-              <div className="hero-card hero-card--accent">
-                <span className="hero-card__icon">🖨️</span>
-                <span className="hero-card__label">Printers &amp; Toners</span>
-              </div>
-              <div className="hero-card hero-card--cyan">
-                <span className="hero-card__icon">📎</span>
-                <span className="hero-card__label">Office Stationery</span>
-              </div>
-              <div className="hero-card">
-                <span className="hero-card__icon">🧹</span>
-                <span className="hero-card__label">Housekeeping Supplies</span>
-              </div>
+            <div className="hero__visual">
+              <HeroScene />
+              <ul className="hero__offer" role="list">
+                <li>Computers &amp; Peripherals</li>
+                <li>Printers &amp; Toners</li>
+                <li>Office Stationery</li>
+                <li>Housekeeping Supplies</li>
+              </ul>
             </div>
           </div>
         </div>

@@ -48,6 +48,9 @@ class Product(models.Model):
     description = models.TextField(blank=True)
     price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True, help_text="Leave blank if quote on request")
     is_quote_only = models.BooleanField(default=True, help_text="Check to display 'Quote on Request'")
+    # Staff only: never add these to ProductSerializer, the API is public
+    internal_price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True, help_text="List price, visible to staff only")
+    internal_price_note = models.CharField(max_length=160, blank=True, help_text="e.g. incl. GST")
     in_stock = models.BooleanField(default=True)
     specifications = models.TextField(blank=True, help_text="Technical specifications or bullet points")
     image = models.ImageField(upload_to='products/', blank=True, null=True, help_text="Primary product image")

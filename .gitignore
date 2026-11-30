@@ -28,6 +28,11 @@ db.sqlite3
 staticfiles/
 */staticfiles/
 
+# Price lists (confidential; this repo is public)
+*.xlsx
+*.xls
+*.csv
+
 # macOS & OS artifacts
 .DS_Store
 .DS_Store?

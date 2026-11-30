@@ -1,13 +1,16 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 
-const API_BASE = 'http://127.0.0.1:8000/api';
+import { API_BASE, mediaUrl } from '../api';
 
 export default function Products() {
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [brands, setBrands] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [total, setTotal] = useState(0);
+  const [nextUrl, setNextUrl] = useState(null);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('');
   const [selectedBrand, setSelectedBrand] = useState('');
@@ -26,22 +29,56 @@ export default function Products() {
   }, []);
 
   useEffect(() => {
+    // Cancelled when filters change, so a slow old response can't replace a newer one
+    const controller = new AbortController();
     setLoading(true);
+    setLoadingMore(false);
+    setNextUrl(null);
     let url = `${API_BASE}/products/?search=${encodeURIComponent(search)}`;
     if (selectedCategory) url += `&category=${encodeURIComponent(selectedCategory)}`;
     if (selectedBrand) url += `&brand=${encodeURIComponent(selectedBrand)}`;
 
-    fetch(url)
-      .then((res) => (res.ok ? res.json() : { results: [] }))
-      .then((data) => {
-        setProducts(data.results || data || []);
-        setLoading(false);
-      })
-      .catch((err) => {
-        console.error('Failed to fetch products:', err);
-        setLoading(false);
-      });
+    const timer = setTimeout(() => {
+      fetch(url, { signal: controller.signal })
+        .then((res) => (res.ok ? res.json() : { results: [] }))
+        .then((data) => {
+          setProducts(data.results || []);
+          setTotal(data.count || 0);
+          setNextUrl(data.next || null);
+          setLoading(false);
+        })
+        .catch((err) => {
+          if (err.name === 'AbortError') return;
+          console.error('Failed to fetch products:', err);
+          setLoading(false);
+        });
+    }, 200);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, [search, selectedCategory, selectedBrand]);
+
+  const queryKey = `${search}|${selectedCategory}|${selectedBrand}`;
+  const queryRef = useRef(queryKey);
+  queryRef.current = queryKey;
+
+  const loadMore = () => {
+    const key = queryKey;
+    setLoadingMore(true);
+    fetch(nextUrl)
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`))))
+      .then((data) => {
+        if (queryRef.current !== key) return;
+        setProducts((prev) => [...prev, ...data.results]);
+        setNextUrl(data.next);
+      })
+      .catch((err) => console.error('Failed to load more products:', err))
+      .finally(() => {
+        if (queryRef.current === key) setLoadingMore(false);
+      });
+  };
 
   return (
     <main id="main">
@@ -55,12 +92,6 @@ export default function Products() {
           <p className="page-hero__sub">
             Browse our wide selection of computers, office stationery, toners, printing solutions &amp; housekeeping supplies.
           </p>
-
-          <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center', marginTop: '1.5rem', flexWrap: 'wrap' }}>
-            <Link to="/upload" className="btn btn--primary">
-              ➕ Upload New Product
-            </Link>
-          </div>
         </div>
       </section>
 
@@ -155,10 +186,10 @@ export default function Products() {
               <div style={{ fontSize: '3rem', marginBottom: '0.5rem' }}>📦</div>
               <h3 style={{ color: 'var(--clr-brand)', marginBottom: '0.5rem' }}>No products found</h3>
               <p style={{ color: 'var(--clr-text-muted)', marginBottom: '1.5rem' }}>
-                Try adjusting your search terms or filters, or upload a new product.
+                Try adjusting your search terms or filters, or ask us for a quote.
               </p>
-              <Link to="/upload" className="btn btn--primary">
-                Upload a Product →
+              <Link to="/contact" className="btn btn--primary">
+                Contact us →
               </Link>
             </div>
           ) : (
@@ -168,7 +199,7 @@ export default function Products() {
                   <div className="product-card__image-wrap">
                     {p.image ? (
                       <img
-                        src={p.image.startsWith('http') ? p.image : `http://127.0.0.1:8000${p.image}`}
+                        src={mediaUrl(p.image)}
                         alt={p.name}
                         className="product-card__image"
                         loading="lazy"
@@ -218,6 +249,19 @@ export default function Products() {
                   </div>
                 </div>
               ))}
+            </div>
+          )}
+
+          {!loading && products.length > 0 && (
+            <div style={{ textAlign: 'center', marginTop: '2.5rem' }}>
+              <p style={{ color: 'var(--clr-text-muted)', fontSize: '.9rem', marginBottom: '1rem' }} aria-live="polite">
+                Showing {products.length} of {total} products
+              </p>
+              {nextUrl && (
+                <button type="button" className="btn btn--blue" onClick={loadMore} disabled={loadingMore}>
+                  {loadingMore ? 'Loading…' : 'Load more products'}
+                </button>
+              )}
             </div>
           )}
         </div>

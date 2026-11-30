@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { Routes, Route, useLocation } from 'react-router-dom';
 import Header from './components/Header';
 import Footer from './components/Footer';
+import useCardTilt from './components/useCardTilt';
 import Home from './pages/Home';
 import About from './pages/About';
 import Contact from './pages/Contact';
@@ -19,6 +20,8 @@ function ScrollToTop() {
 }
 
 export default function App() {
+  useCardTilt();
+
   return (
     <>
       <ScrollToTop />

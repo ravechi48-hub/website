@@ -15,12 +15,9 @@ from products.models import Category, Brand, Product
 User = get_user_model()
 
 def seed():
-    # 1. Superuser
-    if not User.objects.filter(username='admin').exists():
-        User.objects.create_superuser('admin', 'admin@ravechi.in', 'admin123')
-        print("✅ Superuser 'admin' created (password: admin123)")
-    else:
-        print("ℹ️ Superuser 'admin' already exists")
+    # 1. Superuser: never created here, so no password is stored in the code
+    if not User.objects.filter(is_superuser=True).exists():
+        print("ℹ️ No admin yet. Create one with: python manage.py createsuperuser")
 
     # 2. Categories
     categories_data = [

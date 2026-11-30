@@ -528,7 +528,7 @@ h1,h2,h3,h4 {
    HERO
    ====================================================== */
 .hero {
-  min-block-size: 100dvh;
+  min-block-size: calc(100dvh - var(--header-h));
   display: grid;
   place-items: center;
   position: relative;
@@ -601,7 +601,6 @@ h1,h2,h3,h4 {
 }
 @media (max-width: 56rem) {
   .hero__inner { grid-template-columns: 1fr; padding-block: 8rem 4rem; }
-  .hero__visual { display: none; }
 }
 
 .hero__eyebrow {
@@ -665,44 +664,85 @@ h1,h2,h3,h4 {
   animation: slideInLeft .9s var(--ease-out-expo) .5s both;
 }
 
-/* Hero floating cards */
+/* Hero 3D scene (HeroScene.jsx) */
 .hero__visual {
+  container-type: inline-size;
+  min-inline-size: 0;
+  animation: fadeIn 1s var(--ease-out-expo) .2s both;
+}
+.scene {
+  --mx: 0;
+  --my: 0;
+  font-size: 3.2cqi;
+  block-size: 21em;
+  position: relative;
+  perspective: 70em;
+  pointer-events: none;
+}
+.scene__camera, .scene__sway, .scene__item, .scene__drop, .box { transform-style: preserve-3d; }
+.scene__camera {
+  position: absolute;
+  inset-block-start: 58%;
+  inset-inline-start: 50%;
+  transform: rotateX(calc(-26deg - var(--my) * 8deg)) rotateY(calc(-32deg + var(--mx) * 18deg));
+  transition: transform .5s ease-out;
+}
+.scene__sway { animation: sceneSway 12s ease-in-out infinite alternate; }
+.scene__drop { animation: sceneDrop .9s var(--ease-out-expo) backwards; }
+.scene.is-paused * { animation-play-state: paused; }
+@keyframes sceneSway {
+  from { transform: translateY(.3em) rotateY(-7deg); }
+  to   { transform: translateY(-.3em) rotateY(7deg); }
+}
+@keyframes sceneDrop {
+  from { transform: translateY(-9em) scale3d(.6, .6, .6); }
+}
+.scene__item, .scene__drop, .box { position: absolute; inline-size: 0; block-size: 0; }
+.box__face { position: absolute; overflow: hidden; background: var(--c); border-radius: .08em; }
+.box__face--front { background: color-mix(in srgb, var(--c) 88%, #0a1a44); }
+.box__face--right { background: color-mix(in srgb, var(--c) 68%, #0a1a44); }
+.scene__shadow {
+  position: absolute;
+  inline-size: 34em;
+  block-size: 28em;
+  margin: -14em 0 0 -17em;
+  background: radial-gradient(closest-side, rgba(2,8,28,.6), transparent);
+  transform: translateY(3.2em) rotateX(90deg);
+}
+.scene__paper { background: linear-gradient(#fff, #dfe7f2); }
+.scene__slot { position: absolute; inset: 52% 12% auto; block-size: .55em; border-radius: .2em; background: #0c1730; }
+.scene__led { position: absolute; inset: 35% 8% auto auto; inline-size: .4em; block-size: .3em; border-radius: 1em; background: #5dffb0; }
+.scene__print {
+  position: absolute;
+  inset: 18% 14% 30%;
+  background: linear-gradient(90deg, #00a9ec 0 25%, #ec008c 25% 50%, #ffd600 50% 75%, #33302f 75%);
+}
+.scene__screen {
+  position: absolute;
+  inset: .25em;
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1.1rem;
-  animation: slideInRight 1s var(--ease-out-expo) .3s both;
+  place-items: center;
+  border-radius: .15em;
+  background: #fff;
 }
-.hero-card {
-  background: rgba(255,255,255,.08);
-  border: 1px solid rgba(255,255,255,.15);
-  border-radius: var(--radius-md);
-  padding: 1.5rem 1.25rem;
-  backdrop-filter: blur(16px);
+.scene__screen img { block-size: 3em; inline-size: auto; }
+.scene__keys {
+  position: absolute;
+  inset: 12% 8% 40%;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 .42em, #c3cfdf .42em .55em),
+    repeating-linear-gradient(#4b5d7c 0 .42em, #c3cfdf .42em .55em);
+}
+.scene__label { position: absolute; inset: 30% 15%; border-radius: .15em; background: rgba(255,255,255,.85); }
+
+.hero__offer {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: .6rem;
-  transition: transform .4s var(--ease-out-expo), background .3s, box-shadow .3s;
-  cursor: default;
-}
-.hero-card:hover {
-  transform: translateY(-6px);
-  background: rgba(255,255,255,.14);
-  box-shadow: 0 20px 50px rgba(0,0,0,.3);
-}
-.hero-card:nth-child(1) { animation: float 6s ease-in-out 0s infinite; }
-.hero-card:nth-child(2) { animation: float 6s ease-in-out 1.5s infinite; }
-.hero-card:nth-child(3) { animation: float 6s ease-in-out 1s infinite; }
-.hero-card:nth-child(4) { animation: float 6s ease-in-out 2s infinite; }
-.hero-card__icon { font-size: 2rem; line-height: 1; }
-.hero-card__label { font-size: .85rem; font-weight: 600; color: rgba(255,255,255,.9); line-height: 1.4; }
-.hero-card--accent {
-  background: rgba(245,166,35,.14);
-  border-color: rgba(245,166,35,.3);
-}
-.hero-card--cyan {
-  background: rgba(0,180,216,.12);
-  border-color: rgba(0,180,216,.3);
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .35rem 1.5rem;
+  font-size: .85rem;
+  font-weight: 500;
+  color: rgba(255,255,255,.78);
 }
 
 /* Hero scroll cue */
@@ -723,12 +763,13 @@ h1,h2,h3,h4 {
   z-index: 2;
   animation: fadeIn 1.5s 1s both;
 }
+@media (max-width: 56rem) { .hero__scroll-cue { display: none; } }
 .scroll-arrow {
   inline-size: 1.5rem;
   block-size: 1.5rem;
   border-inline-end: 2px solid currentColor;
   border-block-end: 2px solid currentColor;
-  transform: rotate(45deg);
+  rotate: 45deg; /* not transform: the float animation sets that */
   animation: float 1.5s ease-in-out infinite;
 }
 
@@ -1531,4 +1572,33 @@ h1,h2,h3,h4 {
   border: 1px solid var(--clr-border);
   background: #fff;
   padding: 4px;
+}
+
+/* ======================================================
+   CARD TILT — variables set by useCardTilt.js
+   ====================================================== */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .cat-card, .why-card, .testimonial-card, .product-card {
+    transition: transform .25s ease-out, box-shadow .4s var(--ease-out-expo), border-color .3s;
+  }
+  .cat-card:hover, .why-card:hover, .testimonial-card:hover, .product-card:hover {
+    transform: perspective(900px) translateY(-5px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+    /* shadow falls away from the raised edge */
+    box-shadow:
+      calc(var(--px, 0) * -36px) calc(22px + var(--py, 0) * -24px) 48px -10px rgba(10,36,99,.24);
+  }
+  /* inner elements drift further than the card, so they read as raised */
+  .cat-card:hover .cat-card__icon,
+  .why-card:hover .why-card__badge,
+  .product-card:hover .product-card__image,
+  .product-card:hover .product-card__placeholder {
+    transform: translate(calc(var(--px, 0) * 16px), calc(var(--py, 0) * 16px)) scale(1.08);
+  }
+  .cat-card__icon, .why-card__badge, .product-card__image, .product-card__placeholder {
+    transition: transform .25s ease-out, box-shadow .3s;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene__sway, .scene__drop, .hero__visual { animation: none; }
+  .scene__camera { transition: none; }
 }
