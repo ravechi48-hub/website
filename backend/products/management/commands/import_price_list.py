@@ -20,7 +20,8 @@ from openpyxl import load_workbook
 
 from products.models import Brand, Category, Product
 
-STATIONERY = 'Office Stationery'
+STATIONERY = 'Office Stationery & Books'
+LABELS = 'Barcode Labels & Thermal Rolls'
 PRINTING = 'Toners & Printers'
 COMPUTERS = 'Computers & Peripherals'
 
@@ -169,7 +170,7 @@ def labels(rows):
         size, _, rest = model.lower().partition('mm')
         qty, _, ups = rest.lstrip('x').partition(' ')
         name = f'Barcode Label {size} mm – {qty} pcs, {kind}' + (f' ({ups.upper()})' if ups else '')
-        yield item(sku('BCL', model, kind), name, STATIONERY, money(row[2]), GST_UNKNOWN,
+        yield item(sku('BCL', model, kind), name, LABELS, money(row[2]), GST_UNKNOWN,
                    specs=[('Size', f'{size} mm'), ('Quantity', qty), ('Across', ups.upper()), ('Material', kind)])
 
 

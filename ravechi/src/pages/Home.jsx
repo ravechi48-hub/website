@@ -78,7 +78,7 @@ export default function Home() {
               <ul className="hero__offer" role="list">
                 <li>Computers &amp; Peripherals</li>
                 <li>Printers &amp; Toners</li>
-                <li>Office Stationery</li>
+                <li>Office Stationery &amp; Books</li>
                 <li>Housekeeping Supplies</li>
               </ul>
             </div>
@@ -144,8 +144,8 @@ export default function Home() {
             </div>
             <div className="cat-card">
               <div className="cat-card__icon">📋</div>
-              <h3 className="cat-card__title">Office Stationery</h3>
-              <p className="cat-card__desc">Files, folders, pens, paper, notebooks and all office essentials in bulk supply.</p>
+              <h3 className="cat-card__title">Office Stationery &amp; Books</h3>
+              <p className="cat-card__desc">Files, folders, pens, paper, notebooks, school &amp; college books and art supplies in bulk.</p>
             </div>
             <div className="cat-card">
               <div className="cat-card__icon">🖨️</div>
@@ -163,9 +163,9 @@ export default function Home() {
               <p className="cat-card__desc">Cleaning products, hygiene essentials and facility management supplies.</p>
             </div>
             <div className="cat-card">
-              <div className="cat-card__icon">📚</div>
-              <h3 className="cat-card__title">Books &amp; Stationery</h3>
-              <p className="cat-card__desc">School and college books, art supplies and educational stationery in bulk.</p>
+              <div className="cat-card__icon">🏷️</div>
+              <h3 className="cat-card__title">Barcode Labels &amp; Thermal Rolls</h3>
+              <p className="cat-card__desc">Barcode labels in every size and thermal paper rolls for billing machines and printers.</p>
             </div>
           </div>
         </div>

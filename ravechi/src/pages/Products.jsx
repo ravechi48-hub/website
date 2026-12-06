@@ -86,7 +86,7 @@ export default function Products() {
       {/* PAGE HERO */}
       <section className="page-hero" aria-labelledby="products-hero-title">
         <div className="container">
-          <span className="page-eyebrow">Product Catalog</span>
+          <span className="page-eyebrow">Product Catalogue</span>
           <h1 className="page-hero__title" id="products-hero-title">
             Our Products &amp; Supplies
           </h1>
@@ -180,7 +180,7 @@ export default function Products() {
           {loading ? (
             <div style={{ textAlign: 'center', padding: '4rem 1rem', color: 'var(--clr-text-muted)' }}>
               <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>⏳</div>
-              <p>Loading products from Django backend…</p>
+              <p>Loading products…</p>
             </div>
           ) : products.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '4rem 1rem', background: 'var(--clr-surface)', borderRadius: 'var(--radius-lg)' }}>
@@ -213,6 +213,8 @@ export default function Products() {
                           ? '🖨️'
                           : p.category_name?.includes('Stationery')
                           ? '📋'
+                          : p.category_name?.includes('Barcode')
+                          ? '🏷️'
                           : '📦'}
                       </span>
                     )}

@@ -22,11 +22,11 @@ def seed():
     # 2. Categories
     categories_data = [
         {"name": "Computers & Peripherals", "icon": "💻", "description": "Desktops, laptops, monitors, keyboards, mice, and IT accessories."},
-        {"name": "Office Stationery", "icon": "📋", "description": "Files, folders, pens, desk accessories, and paper supplies."},
+        {"name": "Office Stationery & Books", "icon": "📋", "description": "Files, folders, pens, paper, registers, notebooks, school books and art kits."},
+        {"name": "Barcode Labels & Thermal Rolls", "icon": "🏷️", "description": "Barcode labels in every size and thermal paper rolls for billing machines."},
         {"name": "Toners & Printers", "icon": "🖨️", "description": "Original laser toners, ink cartridges, printers, and maintenance units."},
         {"name": "Digital Printing Services", "icon": "🎨", "description": "Commercial color printing, flyers, brochures, binding, and ID printing."},
         {"name": "Housekeeping Supplies", "icon": "🧹", "description": "Commercial floor cleaners, handwash, garbage bins, disinfectants, and paper rolls."},
-        {"name": "Books & Stationery", "icon": "📚", "description": "School textbooks, registers, notebooks, drawing books, and art kits."},
     ]
 
     cat_map = {}
@@ -90,7 +90,7 @@ def seed():
         },
         {
             "name": "Casio MJ-120D Plus Desktop Calculator",
-            "category": "Office Stationery",
+            "category": "Office Stationery & Books",
             "brand": "Casio",
             "sku": "CAS-MJ120D",
             "price": 495.00,
@@ -101,7 +101,7 @@ def seed():
         },
         {
             "name": "Classmate Pulse 6-Subject Spiral Notebook",
-            "category": "Books & Stationery",
+            "category": "Office Stationery & Books",
             "brand": "Classmate",
             "sku": "CLS-PULSE6",
             "price": 280.00,
@@ -112,7 +112,7 @@ def seed():
         },
         {
             "name": "3M Post-it Flags & Sticky Notes Dispenser Combo",
-            "category": "Office Stationery",
+            "category": "Office Stationery & Books",
             "brand": "3M",
             "sku": "3M-POSTIT-CBO",
             "price": 350.00,
@@ -123,7 +123,7 @@ def seed():
         },
         {
             "name": "Fevicol MR Squeezy White Craft Adhesive (200g)",
-            "category": "Office Stationery",
+            "category": "Office Stationery & Books",
             "brand": "Pidilite",
             "sku": "PID-FEV-200",
             "price": 85.00,
@@ -134,7 +134,7 @@ def seed():
         },
         {
             "name": "Camlin Kokuyo Acrylic Color Set (12 Shades x 20ml)",
-            "category": "Books & Stationery",
+            "category": "Office Stationery & Books",
             "brand": "Camlin",
             "sku": "CAM-ACR-12",
             "price": 420.00,

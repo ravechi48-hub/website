@@ -209,7 +209,7 @@ export default function About() {
             </div>
             <div className="cat-card">
               <div className="cat-card__icon">📋</div>
-              <h3 className="cat-card__title">Officeware &amp; Stationery</h3>
+              <h3 className="cat-card__title">Office Stationery &amp; Books</h3>
               <p className="cat-card__desc">Files, folders, pens, paper, notebooks and all office essentials in bulk supply.</p>
             </div>
             <div className="cat-card">
@@ -226,6 +226,11 @@ export default function About() {
               <div className="cat-card__icon">🧹</div>
               <h3 className="cat-card__title">Housekeeping Supplies</h3>
               <p className="cat-card__desc">Cleaning products, hygiene essentials and facility management supplies.</p>
+            </div>
+            <div className="cat-card">
+              <div className="cat-card__icon">🏷️</div>
+              <h3 className="cat-card__title">Barcode Labels &amp; Thermal Rolls</h3>
+              <p className="cat-card__desc">Barcode labels in every size and thermal paper rolls for billing machines and printers.</p>
             </div>
           </div>
         </div>
