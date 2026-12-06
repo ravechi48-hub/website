@@ -165,7 +165,7 @@ export default function UploadProduct() {
             Upload New Product
           </h1>
           <p className="page-hero__sub">
-            Add items to Ravechi Enterprise's catalog. Products are stored in the Django backend and automatically listed in real time.
+            Add items to Ravechi Enterprises' catalogue. Products are stored in the Django backend and automatically listed in real time.
           </p>
         </div>
       </section>

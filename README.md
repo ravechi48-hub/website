@@ -1,6 +1,6 @@
-# Ravechi Enterprise — Corporate Website & Product Management Portal
+# Ravechi Enterprises — Corporate Website & Product Management Portal
 
-Modern, responsive web platform for **Ravechi Enterprise Pvt. Ltd.** (Sayajigunj, Vadodara, Gujarat), supplying schools, universities, corporates, and households with stationery, computers & peripherals, printers & toners, digital printing, and housekeeping supplies since 2007.
+Modern, responsive web platform for **Ravechi Enterprises Pvt. Ltd.** (Sayajigunj, Vadodara, Gujarat), supplying schools, universities, corporates, and households with stationery, computers & peripherals, printers & toners, digital printing, and housekeeping supplies since 2007.
 
 ---
 

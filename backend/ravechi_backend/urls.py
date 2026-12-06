@@ -4,7 +4,7 @@ from django.conf import settings
 from products.media_views import stored_file
 from django.conf.urls.static import static
 
-admin.site.site_header = "Ravechi Enterprise Admin"
+admin.site.site_header = "Ravechi Enterprises Admin"
 admin.site.site_title = "Ravechi Products Portal"
 admin.site.index_title = "Product & Inventory Management"
 

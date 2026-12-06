@@ -11,7 +11,7 @@ export default function Footer() {
           <div className="footer-brand">
             <Link
               to="/"
-              aria-label="Ravechi Enterprise home"
+              aria-label="Ravechi Enterprises home"
               style={{ display: 'inline-flex', alignItems: 'center', gap: '0.6rem', textDecoration: 'none' }}
             >
               <img
@@ -21,7 +21,7 @@ export default function Footer() {
                 aria-hidden="true"
               />
               <div>
-                <div className="footer-logo-name">Ravechi Enterprise</div>
+                <div className="footer-logo-name">Ravechi Enterprises</div>
                 <div className="footer-logo-sub">Pvt. Ltd.</div>
               </div>
             </Link>
@@ -94,7 +94,7 @@ export default function Footer() {
 
         <div className="footer-bottom-wrap">
           <div className="footer-bottom">
-            <span>© {currentYear} Ravechi Enterprise Pvt. Ltd. All rights reserved.</span>
+            <span>© {currentYear} Ravechi Enterprises Pvt. Ltd. All rights reserved.</span>
             <span>Sayajigunj, Vadodara, Gujarat, India</span>
           </div>
         </div>

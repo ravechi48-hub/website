@@ -98,10 +98,10 @@ export default function About() {
                 }}
                 id="about-intro-title"
               >
-                About Ravechi Enterprise
+                About Ravechi Enterprises
               </h2>
               <p style={{ marginBlockEnd: '1rem', color: 'var(--clr-text-muted)', lineHeight: '1.8', fontSize: '0.97rem' }}>
-                Ravechi Enterprise Pvt. Ltd. is a trusted name in Vadodara, Gujarat, supplying quality products to schools, universities, corporates and households since 2007.
+                Ravechi Enterprises Pvt. Ltd. is a trusted name in Vadodara, Gujarat, supplying quality products to schools, universities, corporates and households since 2007.
               </p>
               <p style={{ marginBlockEnd: '1.75rem', color: 'var(--clr-text-muted)', lineHeight: '1.8', fontSize: '0.97rem' }}>
                 With a comprehensive product portfolio spanning computers and peripherals, office stationery, toners, printers, digital printing services and housekeeping supplies, Ravechi is a true one-stop shop for all institutional and business supply needs.

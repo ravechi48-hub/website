@@ -191,7 +191,7 @@ export default function Home() {
         <div className="container">
           <div style={{ textAlign: 'center', marginBlockEnd: '2.5rem' }}>
             <span className="section-label">⭐ Our Advantage</span>
-            <h2 className="section-title" id="why-title">Why Choose Ravechi Enterprise?</h2>
+            <h2 className="section-title" id="why-title">Why Choose Ravechi Enterprises?</h2>
             <p className="section-sub">Over 17 years of trusted service to hundreds of institutions and businesses across Gujarat.</p>
           </div>
           <div className="why-grid">

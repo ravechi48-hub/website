@@ -7,8 +7,8 @@ export default function Contact() {
   const [params] = useSearchParams();
   const product = (params.get('product') || '').slice(0, 200);
   const message = product
-    ? `Hello Ravechi Enterprise, I would like a quote for: ${product}`
-    : 'Hello Ravechi Enterprise, I have an enquiry.';
+    ? `Hello Ravechi Enterprises, I would like a quote for: ${product}`
+    : 'Hello Ravechi Enterprises, I have an enquiry.';
 
   return (
     <main id="main">
@@ -16,7 +16,7 @@ export default function Contact() {
       <section className="page-hero" aria-labelledby="contact-hero-title">
         <div className="container">
           <span className="page-eyebrow">Get in Touch</span>
-          <h1 className="page-hero__title" id="contact-hero-title">Contact Ravechi Enterprise</h1>
+          <h1 className="page-hero__title" id="contact-hero-title">Contact Ravechi Enterprises</h1>
           <p className="page-hero__sub">We're here to help. Reach out for quotes, bulk orders, or any supply enquiry.</p>
         </div>
       </section>
@@ -82,13 +82,13 @@ export default function Contact() {
               </div>
 
               {/* Map embed */}
-              <div className="map-wrap" aria-label="Map showing Ravechi Enterprise location in Sayajigunj, Vadodara">
+              <div className="map-wrap" aria-label="Map showing Ravechi Enterprises location in Sayajigunj, Vadodara">
                 <iframe
                   src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3691.1!2d73.185!3d22.308!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x395fcf0000000001%3A0x1!2sSayajigunj%2C+Vadodara%2C+Gujarat!5e0!3m2!1sen!2sin!4v1700000000000"
                   allowFullScreen
                   loading="lazy"
                   referrerPolicy="no-referrer-when-downgrade"
-                  title="Ravechi Enterprise location map"
+                  title="Ravechi Enterprises location map"
                 ></iframe>
               </div>
             </div>

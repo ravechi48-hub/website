@@ -71,10 +71,10 @@ export default function Header() {
         id="site-header"
       >
         <div className="container header-inner">
-          <Link to="/" className="site-logo" aria-label="Ravechi Enterprise – Home" onClick={closeMenu}>
+          <Link to="/" className="site-logo" aria-label="Ravechi Enterprises – Home" onClick={closeMenu}>
             <img className="site-logo__img" src="/logo.jpg" alt="" width="1024" height="896" />
             <span className="site-logo__text-wrap">
-              <span className="site-logo__name">Ravechi Enterprise</span>
+              <span className="site-logo__name">Ravechi Enterprises</span>
               <span className="site-logo__sub">Pvt. Ltd.</span>
             </span>
           </Link>
