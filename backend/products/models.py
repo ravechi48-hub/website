@@ -67,6 +67,8 @@ class Product(models.Model):
     in_stock = models.BooleanField(default=True)
     specifications = models.TextField(blank=True, help_text="Technical specifications or bullet points")
     image = models.ImageField(upload_to='products/', blank=True, null=True, help_text="Primary product image")
+    # Staff only: the price-list link the image was downloaded from. Blank means it was uploaded by hand.
+    image_source = models.URLField(max_length=1000, blank=True, help_text="Price-list image link (set by the importer)")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

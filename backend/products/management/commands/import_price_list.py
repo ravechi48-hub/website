@@ -5,14 +5,22 @@ Import the Ravechi marketing price list (.xlsx) into the product catalogue.
     python manage.py import_price_list "MARKETING LIST.xlsx"
 
 Safe to re-run: products are matched by SKU, so a newer list updates them in
-place. Images, descriptions, public prices and stock status set in the admin
-are kept, and nothing is ever deleted.
+place. Descriptions, public prices and stock status set in the admin are kept,
+and nothing is ever deleted.
+
+Images: each row's image link is downloaded and stored. It is downloaded again
+only when the link in the list changes, and an image uploaded by hand in the
+admin is never replaced. --no-images skips this step.
 
 List prices go into Product.internal_price, which the public API never returns.
 """
 import re
+from concurrent.futures import ThreadPoolExecutor
+from urllib.parse import parse_qs, quote, urlparse
+from urllib.request import Request, urlopen
 from decimal import ROUND_HALF_UP, Decimal
 
+from django.core.files.base import ContentFile
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils.text import slugify
@@ -63,11 +71,56 @@ def sku(prefix, *parts):
     return '-'.join([prefix, *(slugify(text(p).replace('+', ' plus ').replace('/', ' ')) for p in parts)]).upper()
 
 
-def item(code, name, category, price, note, brand='', specs=()):
+def image_link(row):
+    """The row's image link: the last cell holding a web address."""
+    links = [c.strip() for c in row if isinstance(c, str) and c.strip().startswith(('http://', 'https://'))]
+    return links[-1] if links else ''
+
+
+def item(code, name, category, price, note, brand='', specs=(), row=()):
     return {
         'sku': code, 'name': name, 'category': category, 'brand': brand, 'price': price, 'note': note,
-        'specs': '\n'.join(f'{k}: {v}' for k, v in specs if v),
+        'specs': '\n'.join(f'{k}: {v}' for k, v in specs if v), 'image': image_link(row),
     }
+
+
+MAX_IMAGE_BYTES = 10 * 1024 * 1024
+BROWSER = {'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36'}
+
+
+def _get(url):
+    url = quote(url.strip(), safe=":/?#[]@!$&'()*+,;=%~")  # links pasted with spaces in them
+    with urlopen(Request(url, headers=BROWSER), timeout=20) as response:
+        return response.geturl(), response.headers.get_content_type(), response.read(MAX_IMAGE_BYTES + 1)
+
+
+def _bing_choices(page_url):
+    """A Bing image page link names the original picture (mediaurl) and Bing's own copy (thid)."""
+    query = parse_qs(urlparse(page_url).query)
+    choices = query.get('mediaurl', [])
+    choices += [f'https://th.bing.com/th/id/{t}' for t in query.get('thid', [])]
+    return choices
+
+
+def fetch_image(url):
+    """Returns (bytes, None) or (None, reason). Follows Bing share links to the picture itself."""
+    try:
+        final, kind, data = _get(url)
+    except Exception as error:  # any broken link only skips that product
+        return None, str(error)[:80]
+    if not kind.startswith('image/'):
+        for choice in _bing_choices(final):
+            try:
+                _, kind, data = _get(choice)
+            except Exception:
+                continue
+            if kind.startswith('image/'):
+                break
+    if not kind.startswith('image/'):
+        return None, 'no picture behind the link'
+    if len(data) > MAX_IMAGE_BYTES:
+        return None, 'picture is over 10 MB'
+    return data, None
 
 
 def lamination(rows):
@@ -82,14 +135,14 @@ def lamination(rows):
         if not first or not label:
             continue
         if in_machines:
-            yield item(sku('LAM', label), f'Laminator Machine {label}', STATIONERY, money(row[2]), GST_UNKNOWN)
+            yield item(sku('LAM', label), f'Laminator Machine {label}', STATIONERY, money(row[2]), GST_UNKNOWN, row=row)
             continue
         for variant, cell in list(zip(variants, row))[2:]:
             if variant and money(cell):
                 grade, colour = variant.split()
                 yield item(
                     sku('LP', label, variant), f'Lamination Pouch {label} – {grade} {colour.title()}',
-                    STATIONERY, money(cell), GST_UNKNOWN, specs=[('Size', label), ('Type', variant)],
+                    STATIONERY, money(cell), GST_UNKNOWN, specs=[('Size', label), ('Type', variant)], row=row,
                 )
 
 
@@ -101,7 +154,7 @@ def printers(rows):
         full = model if model.startswith(brand) else f'{brand} {model}'
         label = PRINTER_TYPES.get(kind, f'{kind.title()} Printer')
         yield item(sku('PRN', full), f'{full} {label}', PRINTING, money(row[3]), INCL_GST,
-                   brand, [('Model', model), ('Type', label)])
+                   brand, [('Model', model), ('Type', label)], row)
 
 
 def photo_paper(rows):
@@ -116,7 +169,7 @@ def photo_paper(rows):
         if size:
             pretty = f'Photo Paper {size} – {pretty}'
         yield item(sku('PP', size or 'card', detail, pack), f'{pretty} ({pack})', STATIONERY, money(row[3]),
-                   GST_UNKNOWN, specs=[('Size', size), ('Type', detail), ('Pack', pack)])
+                   GST_UNKNOWN, specs=[('Size', size), ('Type', detail), ('Pack', pack)], row=row)
 
 
 def cartridges(rows):
@@ -125,12 +178,13 @@ def cartridges(rows):
         model, price = text(row[0]), money(row[1])
         if not model or model == 'MODEL':
             continue
-        if price is None and not text(row[1]):
+        # a brand heading: price cell blank, or the brand repeated (as in the newer list)
+        if price is None and (not text(row[1]) or text(row[1]).lower() == model.lower()):
             brand = maker(model)
             continue
         kind = 'Drum Unit' if model.startswith('DR') else 'Cartridge'
         yield item(sku('CTG', brand, model), f'Compatible {kind} for {brand} {model}', PRINTING, price, GST_UNKNOWN,
-                   specs=[('Compatible with', f'{brand} {model}'), ('Note', 'Compatible product, not an original manufacturer part')])
+                   specs=[('Compatible with', f'{brand} {model}'), ('Note', 'Compatible product, not an original manufacturer part')], row=row)
 
 
 def inks(rows):
@@ -151,7 +205,7 @@ def inks(rows):
                     sku('INK', brand, model, colour), f'Compatible Ink for {brand} {model} – {shade}',
                     PRINTING, money(cell), GST_UNKNOWN,
                     specs=[('Compatible with', f'{brand} {model}'), ('Colour', shade),
-                           ('Note', 'Compatible product, not an original manufacturer part')])
+                           ('Note', 'Compatible product, not an original manufacturer part')], row=row)
 
 
 def keyboards(rows):
@@ -159,7 +213,7 @@ def keyboards(rows):
         brand, model, product = maker(row[1]), text(row[2]), text(row[3])
         if brand and model:
             yield item(sku('KBM', brand, model, product), f'{brand} {model} {product}', COMPUTERS, money(row[6]),
-                       INCL_GST, brand, [('Model', model), ('Type', text(row[4])), ('Connectivity', text(row[5]))])
+                       INCL_GST, brand, [('Model', model), ('Type', text(row[4])), ('Connectivity', text(row[5]))], row)
 
 
 def labels(rows):
@@ -171,7 +225,7 @@ def labels(rows):
         qty, _, ups = rest.lstrip('x').partition(' ')
         name = f'Barcode Label {size} mm – {qty} pcs, {kind}' + (f' ({ups.upper()})' if ups else '')
         yield item(sku('BCL', model, kind), name, LABELS, money(row[2]), GST_UNKNOWN,
-                   specs=[('Size', f'{size} mm'), ('Quantity', qty), ('Across', ups.upper()), ('Material', kind)])
+                   specs=[('Size', f'{size} mm'), ('Quantity', qty), ('Across', ups.upper()), ('Material', kind)], row=row)
 
 
 SHEETS = {
@@ -220,8 +274,9 @@ class Command(BaseCommand):
         parser.add_argument('path')
         parser.add_argument('--dry-run', action='store_true', help='Show what would change without saving')
         parser.add_argument('--list', action='store_true', help='Print every product')
+        parser.add_argument('--no-images', action='store_true', help='Do not download images')
 
-    def handle(self, *args, path, dry_run, **options):
+    def handle(self, *args, path, dry_run, no_images=False, **options):
         try:
             items, warnings = read_price_list(path)
         except FileNotFoundError:
@@ -249,6 +304,9 @@ class Command(BaseCommand):
             if dry_run:
                 transaction.set_rollback(True)
 
+        if not dry_run and not no_images:
+            warnings += self.download_images(items)
+
         if options['list']:
             for i in items.values():
                 self.stdout.write(f'{i["sku"]:40} {i["name"]}  [{i["brand"]}] {i["price"]} {i["note"]}')
@@ -256,3 +314,36 @@ class Command(BaseCommand):
             self.stdout.write(self.style.WARNING(w))
         mode = 'DRY RUN, nothing saved. ' if dry_run else ''
         self.stdout.write(self.style.SUCCESS(f'{mode}{len(items)} products: {created} created, {updated} updated'))
+
+    def download_images(self, items):
+        """Stores each product's list image. Skips hand-uploaded images and links already downloaded."""
+        wanted = {}
+        for product in Product.objects.filter(sku__in=items):
+            link = items[product.sku]['image']
+            hand_uploaded = product.image and not product.image_source
+            if link and not hand_uploaded and link != product.image_source:
+                wanted.setdefault(link, []).append(product)
+        self.stdout.write(f'Downloading {len(wanted)} images...')
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            results = dict(zip(wanted, pool.map(fetch_image, wanted)))
+
+        saved, warnings = 0, []
+        for link, products in wanted.items():
+            data, problem = results[link]
+            for product in products:
+                if data is None:
+                    warnings.append(f'Image not downloaded for {product.name}: {problem}')
+                    continue
+                old = product.image.name if product.image else ''
+                try:
+                    product.image.save(f'{slugify(product.sku)[:60]}.jpg', ContentFile(data), save=False)
+                except ValueError as error:  # not a readable picture
+                    warnings.append(f'Image not usable for {product.name}: {error}')
+                    continue
+                product.image_source = link
+                product.save(update_fields=['image', 'image_source', 'updated_at'])
+                if old and old != product.image.name:
+                    product.image.storage.delete(old)
+                saved += 1
+        self.stdout.write(self.style.SUCCESS(f'{saved} images saved'))
+        return warnings

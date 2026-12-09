@@ -36,11 +36,11 @@ export default function Contact() {
                 <div>
                   <div className="contact-info__label">Our Address</div>
                   <div className="contact-info__value">
-                    GF - 14/15, Silver Line Complex,
+                    Shop No GF-14 to 17, Silver Line Complex,
                     <br />
-                    Opp. BBC Tower, Sayajigunj,
+                    Opp BBC Tower, Sayajigunj,
                     <br />
-                    Vadodara - 390005, Gujarat, India
+                    Vadodara, 390005.
                   </div>
                 </div>
               </div>
