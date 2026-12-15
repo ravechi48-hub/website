@@ -149,8 +149,13 @@ export default function Home() {
             </div>
             <div className="cat-card">
               <div className="cat-card__icon">🖨️</div>
-              <h3 className="cat-card__title">Toners &amp; Printers</h3>
-              <p className="cat-card__desc">Genuine toner cartridges, inkjet refills and printers from Canon, HP, Epson, Ricoh &amp; more.</p>
+              <h3 className="cat-card__title">Printers</h3>
+              <p className="cat-card__desc">Ink tank, laser, dot matrix and barcode printers from Canon, HP, Epson, Brother &amp; more.</p>
+            </div>
+            <div className="cat-card">
+              <div className="cat-card__icon">🖋️</div>
+              <h3 className="cat-card__title">Toners &amp; Cartridges</h3>
+              <p className="cat-card__desc">Toner cartridges, drum units and ink bottles for HP, Canon, Brother, Epson, Pantum, Ricoh &amp; Samsung printers.</p>
             </div>
             <div className="cat-card">
               <div className="cat-card__icon">🎨</div>
@@ -166,6 +171,11 @@ export default function Home() {
               <div className="cat-card__icon">🏷️</div>
               <h3 className="cat-card__title">Barcode Labels &amp; Thermal Rolls</h3>
               <p className="cat-card__desc">Barcode labels in every size and thermal paper rolls for billing machines and printers.</p>
+            </div>
+            <div className="cat-card">
+              <div className="cat-card__icon">🪪</div>
+              <h3 className="cat-card__title">ID Cards</h3>
+              <p className="cat-card__desc">ID card frames, blank PVC cards, card holders, straps, hooks and yoyo reels.</p>
             </div>
           </div>
         </div>

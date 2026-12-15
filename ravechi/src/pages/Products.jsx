@@ -215,6 +215,10 @@ export default function Products() {
                           ? '📋'
                           : p.category_name?.includes('Barcode')
                           ? '🏷️'
+                          : p.category_name?.includes('ID Card')
+                          ? '🪪'
+                          : p.category_name?.includes('Toner')
+                          ? '🖋️'
                           : '📦'}
                       </span>
                     )}

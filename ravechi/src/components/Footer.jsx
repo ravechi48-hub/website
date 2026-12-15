@@ -55,10 +55,16 @@ export default function Footer() {
                 <Link to="/about#categories">Computers &amp; Peripherals</Link>
               </li>
               <li>
-                <Link to="/about#categories">Office Stationery</Link>
+                <Link to="/about#categories">Office Stationery &amp; Books</Link>
               </li>
               <li>
-                <Link to="/about#categories">Toners &amp; Printers</Link>
+                <Link to="/about#categories">Printers</Link>
+              </li>
+              <li>
+                <Link to="/about#categories">Toners &amp; Cartridges</Link>
+              </li>
+              <li>
+                <Link to="/about#categories">ID Cards</Link>
               </li>
               <li>
                 <Link to="/about#categories">Digital Printing</Link>

@@ -24,7 +24,9 @@ def seed():
         {"name": "Computers & Peripherals", "icon": "💻", "description": "Desktops, laptops, monitors, keyboards, mice, and IT accessories."},
         {"name": "Office Stationery & Books", "icon": "📋", "description": "Files, folders, pens, paper, registers, notebooks, school books and art kits."},
         {"name": "Barcode Labels & Thermal Rolls", "icon": "🏷️", "description": "Barcode labels in every size and thermal paper rolls for billing machines."},
-        {"name": "Toners & Printers", "icon": "🖨️", "description": "Original laser toners, ink cartridges, printers, and maintenance units."},
+        {"name": "Printers", "icon": "🖨️", "description": "Ink tank, laser, dot matrix and barcode printers."},
+        {"name": "Toners & Cartridges", "icon": "🖋️", "description": "Toner cartridges, drum units and ink bottles for every major printer brand."},
+        {"name": "ID Cards", "icon": "🪪", "description": "ID card frames, blank PVC cards, holders, straps, hooks and yoyo reels."},
         {"name": "Digital Printing Services", "icon": "🎨", "description": "Commercial color printing, flyers, brochures, binding, and ID printing."},
         {"name": "Housekeeping Supplies", "icon": "🧹", "description": "Commercial floor cleaners, handwash, garbage bins, disinfectants, and paper rolls."},
     ]
@@ -68,7 +70,7 @@ def seed():
     sample_products = [
         {
             "name": "Canon imageCLASS LBP6030W Wireless Laser Printer",
-            "category": "Toners & Printers",
+            "category": "Printers",
             "brand": "Canon",
             "sku": "CAN-LBP6030W",
             "price": 14200.00,
@@ -79,7 +81,7 @@ def seed():
         },
         {
             "name": "Canon NPG-59 Black Toner Cartridge",
-            "category": "Toners & Printers",
+            "category": "Toners & Cartridges",
             "brand": "Canon",
             "sku": "CAN-NPG59",
             "price": 3850.00,

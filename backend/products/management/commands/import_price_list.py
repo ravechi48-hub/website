@@ -14,7 +14,10 @@ admin is never replaced. --no-images skips this step.
 
 List prices go into Product.internal_price, which the public API never returns.
 """
+import base64
+import hashlib
 import re
+from io import BytesIO
 from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import parse_qs, quote, urlparse
 from urllib.request import Request, urlopen
@@ -25,12 +28,15 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils.text import slugify
 from openpyxl import load_workbook
+from PIL import Image
 
 from products.models import Brand, Category, Product
 
 STATIONERY = 'Office Stationery & Books'
 LABELS = 'Barcode Labels & Thermal Rolls'
-PRINTING = 'Toners & Printers'
+PRINTERS = 'Printers'
+TONERS = 'Toners & Cartridges'
+ID_CARDS = 'ID Cards'
 COMPUTERS = 'Computers & Peripherals'
 
 INCL_GST = 'incl. GST'
@@ -72,9 +78,16 @@ def sku(prefix, *parts):
 
 
 def image_link(row):
-    """The row's image link: the last cell holding a web address."""
-    links = [c.strip() for c in row if isinstance(c, str) and c.strip().startswith(('http://', 'https://'))]
+    """The row's image: the last cell holding a web address, or a picture pasted in as data:image/..."""
+    links = [c.strip() for c in row if isinstance(c, str) and c.strip().startswith(('http://', 'https://', 'data:image/'))]
     return links[-1] if links else ''
+
+
+def image_source(link):
+    """What Product.image_source remembers: the link, or a fingerprint of a pasted picture (too long to store)."""
+    if link.startswith('data:'):
+        return 'data:sha256,' + hashlib.sha256(link.encode()).hexdigest()
+    return link
 
 
 def item(code, name, category, price, note, brand='', specs=(), row=()):
@@ -102,8 +115,27 @@ def _bing_choices(page_url):
     return choices
 
 
+def web_picture(data):
+    """Turns pictures the site does not serve (AVIF, GIF, ...) into JPEG; JPG, PNG and WEBP pass through."""
+    try:
+        image = Image.open(BytesIO(data))
+        if image.format in ('JPEG', 'PNG', 'WEBP'):
+            return data
+        out = BytesIO()
+        image.convert('RGB').save(out, 'JPEG', quality=90)
+        return out.getvalue()
+    except Exception:  # not a picture at all: the storage reports it
+        return data
+
+
 def fetch_image(url):
     """Returns (bytes, None) or (None, reason). Follows Bing share links to the picture itself."""
+    if url.startswith('data:'):
+        try:
+            data = base64.b64decode(url.partition(',')[2], validate=False)
+        except ValueError:
+            return None, 'pasted picture is damaged'
+        return (data, None) if len(data) <= MAX_IMAGE_BYTES else (None, 'picture is over 10 MB')
     try:
         final, kind, data = _get(url)
     except Exception as error:  # any broken link only skips that product
@@ -153,7 +185,7 @@ def printers(rows):
             continue
         full = model if model.startswith(brand) else f'{brand} {model}'
         label = PRINTER_TYPES.get(kind, f'{kind.title()} Printer')
-        yield item(sku('PRN', full), f'{full} {label}', PRINTING, money(row[3]), INCL_GST,
+        yield item(sku('PRN', full), f'{full} {label}', PRINTERS, money(row[3]), INCL_GST,
                    brand, [('Model', model), ('Type', label)], row)
 
 
@@ -183,7 +215,7 @@ def cartridges(rows):
             brand = maker(model)
             continue
         kind = 'Drum Unit' if model.startswith('DR') else 'Cartridge'
-        yield item(sku('CTG', brand, model), f'Compatible {kind} for {brand} {model}', PRINTING, price, GST_UNKNOWN,
+        yield item(sku('CTG', brand, model), f'Compatible {kind} for {brand} {model}', TONERS, price, GST_UNKNOWN,
                    specs=[('Compatible with', f'{brand} {model}'), ('Note', 'Compatible product, not an original manufacturer part')], row=row)
 
 
@@ -203,7 +235,7 @@ def inks(rows):
                 shade = COLOURS.get(colour.upper(), colour.title())
                 yield item(
                     sku('INK', brand, model, colour), f'Compatible Ink for {brand} {model} – {shade}',
-                    PRINTING, money(cell), GST_UNKNOWN,
+                    TONERS, money(cell), GST_UNKNOWN,
                     specs=[('Compatible with', f'{brand} {model}'), ('Colour', shade),
                            ('Note', 'Compatible product, not an original manufacturer part')], row=row)
 
@@ -228,9 +260,22 @@ def labels(rows):
                    specs=[('Size', f'{size} mm'), ('Quantity', qty), ('Across', ups.upper()), ('Material', kind)], row=row)
 
 
+ID_CARD_WORDS = {'pvc': 'PVC', 'id': 'ID', 'of': 'of', 'diffrent': 'Different'}
+
+
+def id_cards(rows):
+    for row in rows[1:]:
+        label = text(row[0])
+        if not label or label.upper().startswith('MODEL'):
+            continue
+        name = ' '.join(ID_CARD_WORDS.get(w.lower(), w.capitalize()) for w in label.split())
+        yield item(sku('IDC', label), name, ID_CARDS, money(row[1]), GST_UNKNOWN, row=row)
+
+
 SHEETS = {
     'Lamination Pouch': lamination, 'Printer': printers, 'PhotoPaper Glossy': photo_paper,
     'Cartridge': cartridges, 'Keyboard': keyboards, 'INK': inks, 'Barcode label': labels,
+    'Id card': id_cards,
 }
 
 
@@ -321,9 +366,9 @@ class Command(BaseCommand):
         for product in Product.objects.filter(sku__in=items):
             link = items[product.sku]['image']
             hand_uploaded = product.image and not product.image_source
-            if link and not hand_uploaded and link != product.image_source:
+            if link and not hand_uploaded and image_source(link) != product.image_source:
                 wanted.setdefault(link, []).append(product)
-        self.stdout.write(f'Downloading {len(wanted)} images...')
+        self.stdout.write(f'Downloading {len(wanted)} images...')  # pasted pictures need no download
         with ThreadPoolExecutor(max_workers=8) as pool:
             results = dict(zip(wanted, pool.map(fetch_image, wanted)))
 
@@ -336,11 +381,11 @@ class Command(BaseCommand):
                     continue
                 old = product.image.name if product.image else ''
                 try:
-                    product.image.save(f'{slugify(product.sku)[:60]}.jpg', ContentFile(data), save=False)
+                    product.image.save(f'{slugify(product.sku)[:60]}.jpg', ContentFile(web_picture(data)), save=False)
                 except ValueError as error:  # not a readable picture
                     warnings.append(f'Image not usable for {product.name}: {error}')
                     continue
-                product.image_source = link
+                product.image_source = image_source(link)
                 product.save(update_fields=['image', 'image_source', 'updated_at'])
                 if old and old != product.image.name:
                     product.image.storage.delete(old)
