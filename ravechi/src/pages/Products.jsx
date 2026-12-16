@@ -16,18 +16,30 @@ export default function Products() {
   const [selectedBrand, setSelectedBrand] = useState('');
 
   useEffect(() => {
-    // Fetch categories and brands
-    Promise.all([
-      fetch(`${API_BASE}/categories/`).then((r) => (r.ok ? r.json() : [])),
-      fetch(`${API_BASE}/brands/`).then((r) => (r.ok ? r.json() : []))
-    ])
-      .then(([catData, brandData]) => {
-        // No empty filters: a category or brand is listed once it has a visible product
-        setCategories((catData || []).filter((c) => c.products_count > 0));
-        setBrands((brandData || []).filter((b) => b.products_count > 0));
-      })
-      .catch((err) => console.error('Failed to load filters:', err));
+    // No empty filters: a category is listed once it has a visible product
+    fetch(`${API_BASE}/categories/`)
+      .then((r) => (r.ok ? r.json() : []))
+      .then((catData) => setCategories((catData || []).filter((c) => c.products_count > 0)))
+      .catch((err) => console.error('Failed to load categories:', err));
   }, []);
+
+  useEffect(() => {
+    // Only the brands that have products in the chosen category
+    const controller = new AbortController();
+    const query = selectedCategory ? `?category=${encodeURIComponent(selectedCategory)}` : '';
+    fetch(`${API_BASE}/brands/${query}`, { signal: controller.signal })
+      .then((r) => (r.ok ? r.json() : []))
+      .then((brandData) => {
+        const shown = (brandData || []).filter((b) => b.products_count > 0);
+        setBrands(shown);
+        // A brand picked earlier that has nothing in this category would show an empty page
+        setSelectedBrand((current) => (shown.some((b) => b.slug === current) ? current : ''));
+      })
+      .catch((err) => {
+        if (err.name !== 'AbortError') console.error('Failed to load brands:', err);
+      });
+    return () => controller.abort();
+  }, [selectedCategory]);
 
   useEffect(() => {
     // Cancelled when filters change, so a slow old response can't replace a newer one

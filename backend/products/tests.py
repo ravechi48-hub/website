@@ -160,3 +160,14 @@ class PriceListImportTests(APITestCase):
         removed = Command().prune({'INK-EPSON-003': {}})
         self.assertEqual(removed, ['INK-EPSON-003-BK'])
         self.assertEqual(set(Product.objects.values_list('sku', flat=True)), {'INK-EPSON-003', 'CAM-ACR-12'})
+
+    def test_brands_can_be_counted_within_a_category(self):
+        inks = Category.objects.get_or_create(name='Inks')[0]
+        printers = Category.objects.get_or_create(name='Printers')[0]
+        canon = Brand.objects.create(name='Canon')
+        Product.objects.create(sku='INK-CANON-790', name='Ink', category=inks, brand=canon)
+        Product.objects.create(sku='PRN-CANON-G2010', name='Printer', category=printers, brand=canon)
+        counts = {b['slug']: b['products_count'] for b in self.client.get(f'/api/brands/?category={inks.slug}').json()}
+        self.assertEqual(counts['canon'], 1)
+        counts = {b['slug']: b['products_count'] for b in self.client.get('/api/brands/').json()}
+        self.assertEqual(counts['canon'], 2)

@@ -256,7 +256,7 @@ def _cartridge_rows(rows):
             model = base
         kind = 'Drum Unit' if model.startswith('DR') else 'Cartridge'
         yield item(sku('CTG', brand, model), f'Compatible {kind} for {brand} {model}', TONERS, price, GST_UNKNOWN,
-                   specs=[('Compatible with', f'{brand} {model}'), ('Note', 'Compatible product, not an original manufacturer part')],
+                   brand, specs=[('Compatible with', f'{brand} {model}'), ('Note', 'Compatible product, not an original manufacturer part')],
                    row=row), colour
 
 
@@ -275,7 +275,7 @@ def inks(rows):
                    for c, cell in list(zip(colours, row))[2:] if c and money(cell)]
         if options:
             yield with_options(item(
-                sku('INK', brand, model), f'Compatible Ink for {brand} {model}', INKS, None, '',
+                sku('INK', brand, model), f'Compatible Ink for {brand} {model}', INKS, None, '', brand,
                 specs=[('Compatible with', f'{brand} {model}'),
                        ('Note', 'Compatible product, not an original manufacturer part')], row=row),
                 'Colours', options, GST_UNKNOWN)

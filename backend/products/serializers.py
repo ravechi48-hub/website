@@ -21,7 +21,11 @@ class GalleryUploadSerializer(serializers.Serializer):
 
 class VisibleCountMixin:
     def get_products_count(self, obj):
-        return obj.products.visible().count()
+        products = obj.products.visible()
+        category = self.context.get('category')
+        if category:  # brands counted within one category
+            products = products.filter(category__slug=category)
+        return products.count()
 
 
 class CategorySerializer(VisibleCountMixin, serializers.ModelSerializer):

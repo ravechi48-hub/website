@@ -20,6 +20,10 @@ class BrandViewSet(viewsets.ModelViewSet):
     search_fields = ['name']
     pagination_class = None  # Return all brands for dropdowns
 
+    def get_serializer_context(self):
+        # ?category=<slug> counts each brand's products in that category only
+        return {**super().get_serializer_context(), 'category': self.request.query_params.get('category', '')}
+
 
 class ProductViewSet(viewsets.ModelViewSet):
     queryset = Product.objects.select_related('category', 'brand').prefetch_related('gallery_images').all()
