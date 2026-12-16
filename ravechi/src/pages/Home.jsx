@@ -155,7 +155,27 @@ export default function Home() {
             <div className="cat-card">
               <div className="cat-card__icon">🖋️</div>
               <h3 className="cat-card__title">Toners &amp; Cartridges</h3>
-              <p className="cat-card__desc">Toner cartridges, drum units and ink bottles for HP, Canon, Brother, Epson, Pantum, Ricoh &amp; Samsung printers.</p>
+              <p className="cat-card__desc">Toner cartridges and drum units for HP, Canon, Brother, Pantum, Ricoh &amp; Samsung printers.</p>
+            </div>
+            <div className="cat-card">
+              <div className="cat-card__icon">💧</div>
+              <h3 className="cat-card__title">Inks</h3>
+              <p className="cat-card__desc">Ink bottles for Canon, Epson, Brother &amp; HP ink tank printers.</p>
+            </div>
+            <div className="cat-card">
+              <div className="cat-card__icon">📄</div>
+              <h3 className="cat-card__title">Lamination Pouches</h3>
+              <p className="cat-card__desc">Lamination pouches in every size and thickness, and laminator machines.</p>
+            </div>
+            <div className="cat-card">
+              <div className="cat-card__icon">🖼️</div>
+              <h3 className="cat-card__title">Photo Papers</h3>
+              <p className="cat-card__desc">Glossy photo papers, sticker sheets and PVC sheets in all popular sizes.</p>
+            </div>
+            <div className="cat-card">
+              <div className="cat-card__icon">🗂️</div>
+              <h3 className="cat-card__title">Office Printing Solutions</h3>
+              <p className="cat-card__desc">Letterheads, visiting cards, bill books, brochures, calendars and customised corporate gifts.</p>
             </div>
             <div className="cat-card">
               <div className="cat-card__icon">🎨</div>

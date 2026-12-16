@@ -219,6 +219,14 @@ export default function Products() {
                           ? '🪪'
                           : p.category_name?.includes('Toner')
                           ? '🖋️'
+                          : p.category_name?.includes('Ink')
+                          ? '💧'
+                          : p.category_name?.includes('Lamination')
+                          ? '📄'
+                          : p.category_name?.includes('Photo')
+                          ? '🖼️'
+                          : p.category_name?.includes('Printing Solutions')
+                          ? '🗂️'
                           : '📦'}
                       </span>
                     )}

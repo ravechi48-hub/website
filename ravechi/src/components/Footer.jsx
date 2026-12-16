@@ -64,6 +64,18 @@ export default function Footer() {
                 <Link to="/about#categories">Toners &amp; Cartridges</Link>
               </li>
               <li>
+                <Link to="/about#categories">Inks</Link>
+              </li>
+              <li>
+                <Link to="/about#categories">Lamination Pouches</Link>
+              </li>
+              <li>
+                <Link to="/about#categories">Photo Papers</Link>
+              </li>
+              <li>
+                <Link to="/about#categories">Office Printing Solutions</Link>
+              </li>
+              <li>
                 <Link to="/about#categories">ID Cards</Link>
               </li>
               <li>

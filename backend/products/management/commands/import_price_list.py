@@ -33,6 +33,10 @@ from PIL import Image
 from products.models import Brand, Category, Product
 
 STATIONERY = 'Office Stationery & Books'
+LAMINATION = 'Lamination Pouches'
+PHOTO_PAPER = 'Photo Papers'
+INKS = 'Inks'
+PRINTING = 'Office Printing Solutions'
 LABELS = 'Barcode Labels & Thermal Rolls'
 PRINTERS = 'Printers'
 TONERS = 'Toners & Cartridges'
@@ -108,11 +112,12 @@ def _get(url):
 
 
 def _bing_choices(page_url):
-    """A Bing image page link names the original picture (mediaurl) and Bing's own copy (thid)."""
+    """A Bing image page link names Bing's own copy (thid) and the original picture (mediaurl).
+    Bing's copy comes first: it is the picture that was chosen, while the original site may
+    have moved it or send an 'image not available' picture instead."""
     query = parse_qs(urlparse(page_url).query)
-    choices = query.get('mediaurl', [])
-    choices += [f'https://th.bing.com/th/id/{t}' for t in query.get('thid', [])]
-    return choices
+    choices = [f'https://th.bing.com/th/id/{t}' for t in query.get('thid', [])]
+    return choices + query.get('mediaurl', [])
 
 
 def web_picture(data):
@@ -167,14 +172,14 @@ def lamination(rows):
         if not first or not label:
             continue
         if in_machines:
-            yield item(sku('LAM', label), f'Laminator Machine {label}', STATIONERY, money(row[2]), GST_UNKNOWN, row=row)
+            yield item(sku('LAM', label), f'Laminator Machine {label}', LAMINATION, money(row[2]), GST_UNKNOWN, row=row)
             continue
         for variant, cell in list(zip(variants, row))[2:]:
             if variant and money(cell):
                 grade, colour = variant.split()
                 yield item(
                     sku('LP', label, variant), f'Lamination Pouch {label} – {grade} {colour.title()}',
-                    STATIONERY, money(cell), GST_UNKNOWN, specs=[('Size', label), ('Type', variant)], row=row,
+                    LAMINATION, money(cell), GST_UNKNOWN, specs=[('Size', label), ('Type', variant)], row=row,
                 )
 
 
@@ -200,7 +205,7 @@ def photo_paper(rows):
         pretty = ' '.join(words)
         if size:
             pretty = f'Photo Paper {size} – {pretty}'
-        yield item(sku('PP', size or 'card', detail, pack), f'{pretty} ({pack})', STATIONERY, money(row[3]),
+        yield item(sku('PP', size or 'card', detail, pack), f'{pretty} ({pack})', PHOTO_PAPER, money(row[3]),
                    GST_UNKNOWN, specs=[('Size', size), ('Type', detail), ('Pack', pack)], row=row)
 
 
@@ -235,7 +240,7 @@ def inks(rows):
                 shade = COLOURS.get(colour.upper(), colour.title())
                 yield item(
                     sku('INK', brand, model, colour), f'Compatible Ink for {brand} {model} – {shade}',
-                    TONERS, money(cell), GST_UNKNOWN,
+                    INKS, money(cell), GST_UNKNOWN,
                     specs=[('Compatible with', f'{brand} {model}'), ('Colour', shade),
                            ('Note', 'Compatible product, not an original manufacturer part')], row=row)
 
@@ -272,11 +277,40 @@ def id_cards(rows):
         yield item(sku('IDC', label), name, ID_CARDS, money(row[1]), GST_UNKNOWN, row=row)
 
 
+LIST_WORDS = {'of': 'of', 'and': 'and', 'dairies': 'Diaries'}
+
+
+def product_list(prefix, category):
+    """A tab that is just product names and pictures, as in OFFICE STATIONARY."""
+    def parse(rows):
+        for row in rows:
+            label = text(row[0])
+            if not label or label.upper() in ('PRODUCT', 'PRODUCT IMAGE'):
+                continue
+            words = label.split()
+            if label.isupper():
+                words = [w.capitalize() for w in words]
+            name = ' '.join(LIST_WORDS.get(w.lower(), w) for w in words)
+            yield item(sku(prefix, name), name, category, None, '', row=row)
+    return parse
+
+
 SHEETS = {
     'Lamination Pouch': lamination, 'Printer': printers, 'PhotoPaper Glossy': photo_paper,
     'Cartridge': cartridges, 'Keyboard': keyboards, 'INK': inks, 'Barcode label': labels,
     'Id card': id_cards,
+    'OFFICE STATIONARY': product_list('OST', STATIONERY),
+    'OFFICE PRINTING SOLUTIONS': product_list('OPS', PRINTING),
 }
+
+
+def cell_value(cell):
+    """A cell's value, or the address behind it when text such as 'Canon 790 INK' links to a picture."""
+    link = getattr(cell, 'hyperlink', None)
+    target = link.target if link is not None else None
+    if target and not (isinstance(cell.value, str) and cell.value.strip().startswith(('http://', 'https://'))):
+        return target
+    return cell.value
 
 
 def read_price_list(path):
@@ -291,7 +325,7 @@ def read_price_list(path):
     conflicts = {}
     for tab, parse in SHEETS.items():
         # pad so short rows can be indexed safely
-        rows = [tuple(r) + (None,) * 9 for r in book[tabs[tab]].iter_rows(values_only=True)]
+        rows = [tuple(cell_value(c) for c in r) + (None,) * 9 for r in book[tabs[tab]].iter_rows()]
         for new in parse(rows):
             old = items.get(new['sku'])
             if old is None:
