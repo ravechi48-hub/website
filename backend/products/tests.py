@@ -140,3 +140,23 @@ class SecurityTests(APITestCase):
         self.sign_in(self.staff)
         svg = SimpleUploadedFile('x.svg', b'<svg xmlns="http://www.w3.org/2000/svg"><script/></svg>', content_type='image/svg+xml')
         self.assertEqual(self.client.patch(f'{PRODUCTS}{self.product.pk}/', {'image': svg}, format='multipart').status_code, 400)
+
+
+class PriceListImportTests(APITestCase):
+    def test_colours_become_one_product(self):
+        from .management.commands.import_price_list import inks
+        rows = [('Brand', 'Model', 'BK', 'CYAN') + (None,) * 6,
+                ('Epson', '003', 296.61, 406.78, None, None, None, None, 'https://example.com/a.jpg', None)]
+        [only] = list(inks(rows))
+        self.assertEqual(only['name'], 'Compatible Ink for Epson 003')
+        self.assertIn('Colours: Black, Cyan', only['specs'])
+        self.assertEqual(str(only['price']), '296.61')
+
+    def test_prune_keeps_products_added_by_hand(self):
+        from .management.commands.import_price_list import Command
+        category = Category.objects.get_or_create(name='Inks')[0]
+        for code in ('INK-EPSON-003-BK', 'INK-EPSON-003', 'CAM-ACR-12'):
+            Product.objects.create(sku=code, name=code, category=category)
+        removed = Command().prune({'INK-EPSON-003': {}})
+        self.assertEqual(removed, ['INK-EPSON-003-BK'])
+        self.assertEqual(set(Product.objects.values_list('sku', flat=True)), {'INK-EPSON-003', 'CAM-ACR-12'})

@@ -101,6 +101,19 @@ def item(code, name, category, price, note, brand='', specs=(), row=()):
     }
 
 
+def with_options(item_, label, options, note):
+    """One product for a model sold in several colours or thicknesses (they share one picture).
+    The public specs list the options; each option's list price goes in the staff-only note."""
+    options = [(o, p) for o, p in options if o]
+    item_['specs'] = '\n'.join(filter(None, [f'{label}: {", ".join(o for o, _ in options)}', item_['specs']]))
+    prices = [p for _, p in options if p]
+    item_['price'] = min(prices) if prices else None
+    if len(set(prices)) > 1:
+        note = f'{note}; ' + ', '.join(f'{o} {p}' for o, p in options if p)
+    item_['note'] = note[:160]
+    return item_
+
+
 MAX_IMAGE_BYTES = 10 * 1024 * 1024
 BROWSER = {'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36'}
 
@@ -174,13 +187,14 @@ def lamination(rows):
         if in_machines:
             yield item(sku('LAM', label), f'Laminator Machine {label}', LAMINATION, money(row[2]), GST_UNKNOWN, row=row)
             continue
+        options = []
         for variant, cell in list(zip(variants, row))[2:]:
             if variant and money(cell):
                 grade, colour = variant.split()
-                yield item(
-                    sku('LP', label, variant), f'Lamination Pouch {label} – {grade} {colour.title()}',
-                    LAMINATION, money(cell), GST_UNKNOWN, specs=[('Size', label), ('Type', variant)], row=row,
-                )
+                options.append((f'{grade} {colour.title()}', money(cell)))
+        if options:
+            yield with_options(item(sku('LP', label), f'Lamination Pouch {label}', LAMINATION, None, '',
+                                    specs=[('Size', label)], row=row), 'Available in', options, GST_UNKNOWN)
 
 
 def printers(rows):
@@ -209,7 +223,24 @@ def photo_paper(rows):
                    GST_UNKNOWN, specs=[('Size', size), ('Type', detail), ('Pack', pack)], row=row)
 
 
+CARTRIDGE_COLOURS = {'BK': 'Black', 'C': 'Cyan', 'M': 'Magenta', 'Y': 'Yellow'}
+
+
 def cartridges(rows):
+    """One product per model; colour sets such as TN263 BK / C / M / Y become one product."""
+    sets = {}
+    for new, colour in _cartridge_rows(rows):
+        if not colour:
+            yield new
+            continue
+        if new['sku'] not in sets:
+            sets[new['sku']] = (new, [])
+        sets[new['sku']][1].append((colour, new['price']))
+    for new, options in sets.values():
+        yield with_options(new, 'Colours', options, GST_UNKNOWN)
+
+
+def _cartridge_rows(rows):
     brand = ''
     for row in rows:
         model, price = text(row[0]), money(row[1])
@@ -219,9 +250,14 @@ def cartridges(rows):
         if price is None and (not text(row[1]) or text(row[1]).lower() == model.lower()):
             brand = maker(model)
             continue
+        base, _, code = model.rpartition(' ')
+        colour = CARTRIDGE_COLOURS.get(code.upper()) if base else None
+        if colour:
+            model = base
         kind = 'Drum Unit' if model.startswith('DR') else 'Cartridge'
         yield item(sku('CTG', brand, model), f'Compatible {kind} for {brand} {model}', TONERS, price, GST_UNKNOWN,
-                   specs=[('Compatible with', f'{brand} {model}'), ('Note', 'Compatible product, not an original manufacturer part')], row=row)
+                   specs=[('Compatible with', f'{brand} {model}'), ('Note', 'Compatible product, not an original manufacturer part')],
+                   row=row), colour
 
 
 def inks(rows):
@@ -235,14 +271,14 @@ def inks(rows):
         if not first or not model:
             continue
         brand = maker(first)
-        for colour, cell in list(zip(colours, row))[2:]:
-            if colour and money(cell):
-                shade = COLOURS.get(colour.upper(), colour.title())
-                yield item(
-                    sku('INK', brand, model, colour), f'Compatible Ink for {brand} {model} – {shade}',
-                    INKS, money(cell), GST_UNKNOWN,
-                    specs=[('Compatible with', f'{brand} {model}'), ('Colour', shade),
-                           ('Note', 'Compatible product, not an original manufacturer part')], row=row)
+        options = [(COLOURS.get(c.upper(), c.title()), money(cell))
+                   for c, cell in list(zip(colours, row))[2:] if c and money(cell)]
+        if options:
+            yield with_options(item(
+                sku('INK', brand, model), f'Compatible Ink for {brand} {model}', INKS, None, '',
+                specs=[('Compatible with', f'{brand} {model}'),
+                       ('Note', 'Compatible product, not an original manufacturer part')], row=row),
+                'Colours', options, GST_UNKNOWN)
 
 
 def keyboards(rows):
@@ -294,6 +330,9 @@ def product_list(prefix, category):
             yield item(sku(prefix, name), name, category, None, '', row=row)
     return parse
 
+
+# SKU prefixes this command makes; only these are ever removed by --prune
+LIST_PREFIXES = ('LP', 'LAM', 'PRN', 'PP', 'CTG', 'INK', 'KBM', 'BCL', 'IDC', 'OST', 'OPS')
 
 SHEETS = {
     'Lamination Pouch': lamination, 'Printer': printers, 'PhotoPaper Glossy': photo_paper,
@@ -354,14 +393,17 @@ class Command(BaseCommand):
         parser.add_argument('--dry-run', action='store_true', help='Show what would change without saving')
         parser.add_argument('--list', action='store_true', help='Print every product')
         parser.add_argument('--no-images', action='store_true', help='Do not download images')
+        parser.add_argument('--prune', action='store_true',
+                            help='Delete price-list products that are no longer in the list (products added by hand are kept)')
 
-    def handle(self, *args, path, dry_run, no_images=False, **options):
+    def handle(self, *args, path, dry_run, no_images=False, prune=False, **options):
         try:
             items, warnings = read_price_list(path)
         except FileNotFoundError:
             raise CommandError(f'File not found: {path}')
 
         created = updated = 0
+        removed = []
         with transaction.atomic():
             categories = {n: Category.objects.get_or_create(name=n)[0] for n in {i['category'] for i in items.values()}}
             brands = {n: Brand.objects.get_or_create(name=n)[0] for n in {i['brand'] for i in items.values()} if n}
@@ -380,6 +422,8 @@ class Command(BaseCommand):
                 product.internal_price = i['price']
                 product.internal_price_note = i['note']
                 product.save()
+            if prune:
+                removed = self.prune(items)
             if dry_run:
                 transaction.set_rollback(True)
 
@@ -391,8 +435,24 @@ class Command(BaseCommand):
                 self.stdout.write(f'{i["sku"]:40} {i["name"]}  [{i["brand"]}] {i["price"]} {i["note"]}')
         for w in warnings:
             self.stdout.write(self.style.WARNING(w))
+        for name in removed:
+            self.stdout.write(f'Removed (no longer in the list): {name}')
         mode = 'DRY RUN, nothing saved. ' if dry_run else ''
-        self.stdout.write(self.style.SUCCESS(f'{mode}{len(items)} products: {created} created, {updated} updated'))
+        self.stdout.write(self.style.SUCCESS(
+            f'{mode}{len(items)} products: {created} created, {updated} updated, {len(removed)} removed'))
+
+    def prune(self, items):
+        """Deletes products this command made (known SKU prefixes) whose SKU is no longer in the list."""
+        gone = Product.objects.filter(sku__regex=rf'^({"|".join(LIST_PREFIXES)})-').exclude(sku__in=items)
+        names = []
+        for product in gone:
+            names.append(product.name)
+            files = [product.image.name] if product.image else []
+            files += [extra.image.name for extra in product.gallery_images.all()]
+            product.delete()
+            for name in files:
+                transaction.on_commit(lambda name=name: Product.image.field.storage.delete(name))
+        return names
 
     def download_images(self, items):
         """Stores each product's list image. Skips hand-uploaded images and links already downloaded."""
