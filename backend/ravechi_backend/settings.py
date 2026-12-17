@@ -24,7 +24,8 @@ def env_list(name, default=''):
 # tab. Never write their values here: this repo is public.
 ON_RAILWAY = bool(os.environ.get('RAILWAY_ENVIRONMENT_NAME'))
 RAILWAY_PUBLIC_DOMAIN = os.environ.get('RAILWAY_PUBLIC_DOMAIN', '')
-FRONTEND_URL = 'https://website-three-delta-95.vercel.app'
+# The live site, plus the Vercel address it also answers on
+FRONTEND_URLS = 'https://www.ravechi.in,https://ravechi.in,https://website-three-delta-95.vercel.app'
 
 # Off unless switched on, so a misconfigured server fails safe
 DEBUG = env_bool('DEBUG')
@@ -168,7 +169,7 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 # CORS Settings - Allow React Frontend
 CORS_ALLOWED_ORIGINS = env_list(
     'CORS_ALLOWED_ORIGINS',
-    'http://localhost:3000,http://127.0.0.1:3000' if DEBUG else FRONTEND_URL,
+    'http://localhost:3000,http://127.0.0.1:3000' if DEBUG else FRONTEND_URLS,
 )
 
 # Django REST Framework Settings
