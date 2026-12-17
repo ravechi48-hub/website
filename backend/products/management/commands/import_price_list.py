@@ -48,7 +48,7 @@ GST_UNKNOWN = 'GST not stated in list'
 
 MAKER_NAMES = {
     'hp': 'HP', 'canon': 'Canon', 'epson': 'Epson', 'brother': 'Brother',
-    'ricoh': 'Ricoh', 'samsung': 'Samsung', 'pantam': 'Pantum',
+    'ricoh': 'Ricoh', 'samsung': 'Samsung', 'pantam': 'Pantum', 'pantum': 'Pantum',
     'tvs': 'TVS', 'tvs-e': 'TVS', 'konica': 'Konica', 'kyocera': 'Kyocera',
 }
 PRINTER_TYPES = {
