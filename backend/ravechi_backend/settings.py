@@ -24,8 +24,8 @@ def env_list(name, default=''):
 # tab. Never write their values here: this repo is public.
 ON_RAILWAY = bool(os.environ.get('RAILWAY_ENVIRONMENT_NAME'))
 RAILWAY_PUBLIC_DOMAIN = os.environ.get('RAILWAY_PUBLIC_DOMAIN', '')
-# The live site, plus the Vercel address it also answers on
-FRONTEND_URLS = 'https://www.ravechi.in,https://ravechi.in,https://website-three-delta-95.vercel.app'
+# The live site, plus the Render and Vercel addresses it also answers on
+FRONTEND_URLS = 'https://www.ravechi.in,https://ravechi.in,https://website-3-l2zj.onrender.com,https://website-three-delta-95.vercel.app'
 
 # Off unless switched on, so a misconfigured server fails safe
 DEBUG = env_bool('DEBUG')
