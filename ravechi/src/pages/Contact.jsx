@@ -38,7 +38,7 @@ export default function Contact() {
                   <div className="contact-info__value">
                     GF - 14/15, Silver Line Complex,
                     <br />
-                    Opp. BBC Tower Sayajigunj, Sarod, Sayajiganj,
+                    Opp. BBC Tower, Sayajigunj,
                     <br />
                     Vadodara, Gujarat 390007
                   </div>

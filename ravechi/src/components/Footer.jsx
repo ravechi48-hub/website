@@ -91,7 +91,7 @@ export default function Footer() {
             <h3 className="footer-col__title">Contact</h3>
             <div className="footer-contact-line">
               <span aria-hidden="true">📍</span>
-              <span>GF - 14/15, Silver Line Complex, Opp. BBC Tower Sayajigunj, Sarod, Sayajiganj, Vadodara, Gujarat 390007</span>
+              <span>GF - 14/15, Silver Line Complex, Opp. BBC Tower, Sayajigunj, Vadodara, Gujarat 390007</span>
             </div>
             <div className="footer-contact-line">
               <span aria-hidden="true">📞</span>
