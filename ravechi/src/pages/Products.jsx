@@ -1,7 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 
-import { API_BASE, mediaUrl } from '../api';
+import { API_BASE } from '../api';
+import ProductPhotos from '../components/ProductPhotos';
+
+// The colours or thicknesses a product comes in, from its specifications
+const optionsLine = (p) =>
+  (p.specifications || '').split('\n').find((line) => /^(Colours|Available in):/.test(line));
 
 export default function Products() {
   const [products, setProducts] = useState([]);
@@ -209,15 +214,8 @@ export default function Products() {
             <div className="products-grid">
               {products.map((p) => (
                 <div key={p.id} className="product-card">
-                  <div className="product-card__image-wrap">
-                    {p.image ? (
-                      <img
-                        src={mediaUrl(p.image)}
-                        alt={p.name}
-                        className="product-card__image"
-                        loading="lazy"
-                      />
-                    ) : (
+                  <ProductPhotos product={p}>
+                    {!p.image && !p.gallery_images?.length && (
                       <span className="product-card__placeholder">
                         {p.category_name?.includes('Computer')
                           ? '💻'
@@ -248,12 +246,13 @@ export default function Products() {
                         {p.brand_name}
                       </span>
                     )}
-                  </div>
+                  </ProductPhotos>
 
                   <div className="product-card__body">
                     <span className="product-card__category">{p.category_name}</span>
                     <h3 className="product-card__title">{p.name}</h3>
                     {p.sku && <span className="product-card__sku">SKU: {p.sku}</span>}
+                    {optionsLine(p) && <p className="product-card__options">{optionsLine(p)}</p>}
                     {p.description && <p className="product-card__desc">{p.description}</p>}
 
                     <div className="product-card__footer">
