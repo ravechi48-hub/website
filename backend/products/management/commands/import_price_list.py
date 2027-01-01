@@ -331,6 +331,9 @@ def product_list(prefix, category):
     return parse
 
 
+# In the price list but taken off the website: never imported, and left alone by --prune
+HIDDEN_SKUS = ('LP-F-C-225X350', 'LP-6X9-150X230', 'LP-75X105')
+
 # SKU prefixes this command makes; only these are ever removed by --prune
 LIST_PREFIXES = ('LP', 'LAM', 'PRN', 'PP', 'CTG', 'INK', 'KBM', 'BCL', 'IDC', 'OST', 'OPS')
 
@@ -401,6 +404,7 @@ class Command(BaseCommand):
             items, warnings = read_price_list(path)
         except FileNotFoundError:
             raise CommandError(f'File not found: {path}')
+        items = {code: i for code, i in items.items() if code not in HIDDEN_SKUS}
 
         created = updated = 0
         removed = []
@@ -443,7 +447,8 @@ class Command(BaseCommand):
 
     def prune(self, items):
         """Deletes products this command made (known SKU prefixes) whose SKU is no longer in the list."""
-        gone = Product.objects.filter(sku__regex=rf'^({"|".join(LIST_PREFIXES)})-').exclude(sku__in=items)
+        gone = Product.objects.filter(sku__regex=rf'^({"|".join(LIST_PREFIXES)})-').exclude(
+            sku__in=[*items, *HIDDEN_SKUS])
         names = []
         for product in gone:
             names.append(product.name)
